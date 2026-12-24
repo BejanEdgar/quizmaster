@@ -1,0 +1,8 @@
+{
+  "server": "localhost",
+  "port": 1433,
+  "user": "quizmaster_runner",
+  "password": "Schimba_Parola_123!",
+  "database": "QuizMasterSandbox",
+  "trustServerCertificate": true
+}

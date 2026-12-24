@@ -1,0 +1,2338 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QuizMaster – Elev</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📝</text></svg>">
+<style>
+:root {
+  --primary:#0EA5E9; --primary-h:#0284C7; --primary-light:#E0F2FE;
+  --success:#10B981; --success-light:#D1FAE5; --success-dark:#065F46;
+  --danger:#EF4444; --danger-light:#FEE2E2; --danger-dark:#991B1B;
+  --warning:#F59E0B; --warning-light:#FEF3C7;
+  --bg:#F0F9FF; --card:#fff; --border:#E0F2FE;
+  --text:#0F172A; --muted:#64748B;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+
+.hidden{display:none!important}
+#conn-banner{position:fixed;top:0;left:0;right:0;z-index:400;background:#B45309;color:#fff;text-align:center;padding:8px 12px;font-size:14px;font-weight:600}
+#warn-banner{position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:350;max-width:92vw;background:#FEF3C7;color:#92400E;border:2px solid #F59E0B;border-radius:10px;padding:10px 16px;font-size:14px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+#fs-overlay{position:fixed;inset:0;z-index:500;background:#0F172A;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px}
+#fs-overlay button{padding:14px 28px;border:none;border-radius:10px;background:var(--primary);color:#fff;font-size:16px;font-weight:700;cursor:pointer}
+
+/* VIEWS */
+.view{display:none;min-height:100vh}
+.view.active{display:flex;flex-direction:column}
+
+/* ===== JOIN VIEW ===== */
+#view-join{align-items:center;justify-content:center;background:linear-gradient(135deg,#0EA5E9 0%,#6366F1 100%)}
+.join-card{background:#fff;border-radius:20px;padding:40px;width:100%;max-width:400px;box-shadow:0 20px 60px rgba(0,0,0,.2);margin:20px}
+.join-logo{text-align:center;margin-bottom:28px}
+.join-logo h1{font-size:28px;font-weight:900;color:var(--primary);margin-top:8px}
+.join-logo p{color:var(--muted);font-size:14px;margin-top:4px}
+.form-group{margin-bottom:16px}
+.form-group label{display:block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:6px}
+.form-control{width:100%;padding:12px 14px;border:2px solid #E2E8F0;border-radius:10px;font-size:15px;outline:none;transition:.2s;background:#F8FAFC}
+.form-control:focus{border-color:var(--primary);background:#fff;box-shadow:0 0 0 3px rgba(14,165,233,.1)}
+.form-control.code-input{font-size:28px;font-weight:900;letter-spacing:10px;text-align:center;font-family:monospace}
+.btn-join{width:100%;padding:14px;border:none;border-radius:10px;font-size:16px;font-weight:700;cursor:pointer;background:linear-gradient(135deg,#0EA5E9,#6366F1);color:#fff;transition:.2s;margin-top:8px}
+.btn-join:hover{opacity:.9;transform:translateY(-1px)}
+.btn-join:active{transform:translateY(0)}
+.error-msg{background:var(--danger-light);color:var(--danger-dark);padding:10px 14px;border-radius:8px;font-size:13px;font-weight:500;margin-top:12px;display:none}
+
+/* ===== WAITING VIEW ===== */
+#view-waiting,#view-rejoin{align-items:center;justify-content:center;background:linear-gradient(135deg,#0EA5E9 0%,#6366F1 100%)}
+.waiting-card{background:#fff;border-radius:20px;padding:40px;text-align:center;max-width:420px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+.spinner{width:60px;height:60px;border:5px solid var(--primary-light);border-top:5px solid var(--primary);border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 20px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.waiting-name{font-size:20px;font-weight:700;color:var(--text);margin-bottom:8px}
+.waiting-sub{font-size:14px;color:var(--muted)}
+.rj-cancel{margin-top:22px;padding:9px 22px;border-radius:10px;border:1.5px solid var(--border,#E2E8F0);background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer}
+.rj-cancel:hover{border-color:var(--primary);color:var(--primary)}
+.waiting-code{font-size:13px;margin-top:16px;color:var(--muted)}
+.waiting-code strong{font-size:22px;font-family:monospace;letter-spacing:4px;color:var(--primary)}
+
+/* ===== TEST VIEW ===== */
+#view-test{background:var(--bg)}
+.test-header{position:sticky;top:0;z-index:50;background:#fff;border-bottom:2px solid var(--border);padding:12px 20px;display:flex;align-items:center;gap:16px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.test-header-info{flex:1;min-width:0}
+.test-header-title{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.progress-bar-wrap{height:6px;background:#E0F2FE;border-radius:3px;margin-top:4px;overflow:hidden}
+.progress-bar-fill{height:100%;background:linear-gradient(90deg,var(--primary),#6366F1);border-radius:3px;transition:.3s}
+.progress-text{font-size:12px;color:var(--muted);white-space:nowrap}
+.timer-display{font-size:18px;font-weight:900;font-family:monospace;color:var(--primary);white-space:nowrap;padding:6px 12px;background:var(--primary-light);border-radius:8px}
+.timer-display.urgent{color:var(--danger);background:var(--danger-light);animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
+
+.questions-container{padding:20px;max-width:800px;margin:0 auto}
+.question-text{white-space:pre-wrap}
+/* ===== MOD: O ÎNTREBARE PE SLIDE ===== */
+#view-test.single-mode{background:#fff}
+body.dark #view-test.single-mode{background:var(--bg)}
+#view-test.single-mode .questions-container{width:100%;max-width:1200px;padding:44px 24px 130px}
+#view-test.single-mode .question-card{background:transparent;box-shadow:none;border:none;padding:0;margin:0}
+#view-test.single-mode .question-num{justify-content:flex-start;margin-bottom:14px}
+#view-test.single-mode .question-num > span:first-child{display:none}
+#view-test.single-mode .question-text{font-size:21px;font-weight:500;line-height:1.55;margin-bottom:28px}
+#view-test.single-mode .tf-buttons{grid-template-columns:1fr}
+#view-test.single-mode .submit-footer{display:none}
+#view-test.single-mode #progress-text{display:none}
+#slide-bar{position:fixed;left:0;right:0;bottom:0;min-height:78px;background:#E9EDF1;border-top:1px solid #D5DAE1;display:flex;align-items:center;justify-content:center;z-index:60;padding:10px 24px}
+.slide-count{font-size:18px;font-weight:700;color:var(--text)}
+.slide-actions{position:absolute;right:28px;display:flex;gap:12px}
+.slide-btn{padding:14px 26px;border-radius:10px;border:1px solid #D5DAE1;background:#fff;color:var(--text);font-size:15px;font-weight:700;cursor:pointer;transition:.15s}
+.slide-btn:hover:not(:disabled){border-color:var(--primary)}
+.slide-btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.slide-btn:disabled{background:#DDE2E8;color:#9AA3AF;border-color:transparent;cursor:default}
+.finish-top{border:none;background:transparent;color:var(--muted);font-size:13px;font-weight:600;cursor:pointer;text-decoration:underline;white-space:nowrap}
+.finish-top:hover{color:var(--primary)}
+@media (max-width:640px){
+  #slide-bar{flex-direction:column;gap:10px;padding:10px 16px}
+  .slide-actions{position:static;width:100%}
+  .slide-btn{flex:1;padding:13px 10px}
+  #view-test.single-mode .question-text{font-size:18px}
+}
+body.dark #slide-bar{background:var(--card);border-color:var(--border)}
+body.dark .slide-btn{background:var(--card);color:var(--text);border-color:var(--border)}
+body.dark .slide-btn.primary{background:var(--primary);color:#fff}
+body.dark .slide-btn:disabled{background:var(--border);color:var(--muted)}
+/* bara portocalie „întrebări sărite" */
+#skip-banner{position:absolute;left:0;right:0;bottom:100%;height:46px;background:#F28C0A;color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;pointer-events:none}
+.skip-wrap{position:relative;display:flex;flex:1}
+.skip-wrap .slide-btn{flex:1}
+.skip-count{position:absolute;top:-10px;right:-10px;min-width:24px;height:24px;padding:0 7px;border-radius:12px;background:#F28C0A;color:#fff;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.skip-count.hidden{display:none}
+.theme-float-btn.lang-float{right:108px}
+@media(max-width:600px){.test-header{flex-wrap:wrap;gap:8px;padding:10px 12px;justify-content:flex-end}.test-header .theme-test-btn{padding:6px 8px}.test-header .test-header-info{flex:1 1 100%}}
+/* panouri intermediare: „întrebări sărite" și „All done" */
+.slide-panel{max-width:560px;margin:8vh auto 0;background:#EEF1F4;border-radius:22px;padding:40px 32px;text-align:center}
+.slide-panel h2{font-size:26px;font-weight:800;margin:18px 0 8px;color:var(--text)}
+.slide-panel p{font-size:16px;color:var(--muted);line-height:1.5;margin-bottom:26px}
+.skip-icon-btn{position:relative;display:inline-flex;align-items:center;gap:8px;padding:14px 24px;border-radius:12px;background:#fff;border:1px solid #D5DAE1;color:var(--text);font-size:15px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.skip-icon-btn .skip-badge{position:absolute;top:-10px;right:-10px;min-width:26px;height:26px;padding:0 7px;border-radius:13px;background:#F28C0A;color:#fff;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.done-icon{width:84px;height:84px;margin:0 auto;border-radius:50%;background:var(--success);color:#fff;font-size:46px;display:flex;align-items:center;justify-content:center}
+.slide-panel .slide-btn{padding:14px 34px;font-size:16px}
+.theme-test-btn{border:1px solid var(--border);background:transparent;color:var(--text);padding:6px 11px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.theme-test-btn:hover{border-color:var(--primary)}
+body.dark .slide-panel{background:var(--card)}
+body.dark .skip-icon-btn{background:var(--bg);border-color:var(--border)}
+body.dark .opt-letter{background:var(--bg);border-color:var(--muted);color:var(--text)}
+body.dark .option-label.selected .opt-letter{background:var(--primary);border-color:var(--primary);color:#0F172A}
+body.dark .option-label,.dark .tf-btn{box-shadow:none}
+body.dark .option-label.selected{box-shadow:0 0 0 1px var(--primary)}
+body.dark .progress-bar-wrap{background:var(--border)}
+body.dark .test-header{box-shadow:none}
+body.dark .finish-top{color:var(--muted)}
+body.dark .timer-display{background:var(--primary-light)}
+body.dark .question-text{color:var(--text)}
+body.dark #view-test{color:var(--text)}
+body.dark .fill-input:focus,.dark .open-input:focus{background:var(--bg)}
+body.dark .match-select.chosen{background:var(--primary-light)}
+body.dark .tf-btn:hover{background:var(--primary-light);color:var(--primary)}
+body.dark .tf-btn.selected-true{background:var(--success-light);color:var(--success-dark);border-color:var(--success)}
+body.dark .tf-btn.selected-false{background:var(--danger-light);color:var(--danger-dark);border-color:var(--danger)}
+body.dark #warn-banner{background:#3D2000;color:#FCD34D;border-color:#F59E0B}
+.question-card{background:#fff;border-radius:14px;padding:24px;margin-bottom:20px;box-shadow:0 2px 8px rgba(0,0,0,.06);border:2px solid transparent;transition:.2s}
+.question-card.answered{border-color:var(--primary-light)}
+/* feedback instant */
+.question-card.fb-correct{border-color:var(--success)!important;background:var(--success-light)}
+.question-card.fb-wrong{border-color:var(--danger)!important;background:var(--danger-light)}
+.question-card.fb-partial{border-color:var(--warning)!important;background:var(--warning-light)}
+#view-test.single-mode .question-card.fb-correct,#view-test.single-mode .question-card.fb-wrong,#view-test.single-mode .question-card.fb-partial{border:none!important;background:transparent}
+.fb-banner{display:none;margin-top:16px;padding:12px 16px;border-radius:10px;font-weight:800;font-size:15px;border:2px solid transparent}
+.fb-correct .fb-banner{display:block;background:var(--success-light);color:var(--success-dark);border-color:var(--success)}
+.fb-wrong .fb-banner{display:block;background:var(--danger-light);color:var(--danger-dark);border-color:var(--danger)}
+.fb-partial .fb-banner{display:block;background:var(--warning-light);color:#92400E;border-color:var(--warning)}
+.fb-note{font-weight:600;font-size:13px;margin-top:4px;opacity:.9}
+.option-label.mark-ok,.tf-btn.mark-ok{border-color:var(--success)!important;background:var(--success-light)!important;color:var(--success-dark)!important;box-shadow:0 0 0 1px var(--success)}
+.option-label.mark-bad,.tf-btn.mark-bad{border-color:var(--danger)!important;background:var(--danger-light)!important;color:var(--danger-dark)!important;box-shadow:0 0 0 1px var(--danger)}
+.option-label.mark-missed,.tf-btn.mark-missed{border:2px dashed var(--success)!important}
+.option-label.locked,.tf-btn.locked{cursor:default;pointer-events:none}
+.option-label.mark-ok .opt-letter{background:var(--success);border-color:var(--success);color:#fff}
+.option-label.mark-bad .opt-letter{background:var(--danger);border-color:var(--danger);color:#fff}
+.match-select.mark-ok,.fill-input.mark-ok{border-color:var(--success);background:var(--success-light)}
+.match-select.mark-bad,.fill-input.mark-bad{border-color:var(--danger);background:var(--danger-light)}
+.btn-check{margin-top:14px;padding:10px 20px;border:none;border-radius:10px;background:var(--primary);color:#fff;font-weight:800;font-size:14px;cursor:pointer}
+.btn-check:disabled{opacity:.45;cursor:not-allowed}
+.fb-correct .btn-check,.fb-wrong .btn-check,.fb-partial .btn-check{display:none}
+.results-exact{font-size:15px;font-weight:700;margin-top:-6px;margin-bottom:6px}
+.question-num{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:8px;display:flex;justify-content:space-between}
+.q-pts-badge{background:var(--primary-light);color:var(--primary);padding:2px 8px;border-radius:6px;font-size:11px}
+.question-text{font-size:17px;font-weight:600;line-height:1.5;margin-bottom:18px;color:var(--text)}
+/* OPTIONS */
+.options-grid{display:flex;flex-direction:column;gap:14px}
+.option-label{position:relative;display:flex;align-items:center;gap:16px;padding:18px 22px;border:1px solid #D5DAE1;border-radius:10px;cursor:pointer;transition:.15s;user-select:none;box-shadow:0 1px 3px rgba(0,0,0,.07)}
+.option-label:hover{border-color:var(--primary);background:var(--primary-light)}
+.option-label.selected{border-color:var(--primary);background:var(--primary-light);box-shadow:0 0 0 1px var(--primary)}
+.option-label input[type=radio],.option-label input[type=checkbox]{position:absolute;opacity:0;pointer-events:none}
+.option-label:has(input:focus-visible){outline:2px solid var(--primary);outline-offset:2px}
+.opt-letter{flex-shrink:0;width:26px;height:26px;border-radius:50%;border:1px solid #BAC2CC;background:#fff;color:var(--text);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+.option-label.selected .opt-letter{background:var(--primary);border-color:var(--primary);color:#fff}
+.option-text{font-size:17px;line-height:1.4;white-space:pre-wrap}
+/* TRUE/FALSE */
+.tf-buttons{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tf-btn{padding:18px 22px;border:1px solid #D5DAE1;border-radius:10px;background:#fff;cursor:pointer;font-size:16px;font-weight:700;transition:.2s;color:var(--muted);text-align:left;box-shadow:0 1px 3px rgba(0,0,0,.07)}
+.tf-btn:hover{border-color:var(--primary);color:var(--primary);background:var(--primary-light)}
+.tf-btn.selected-true{border-color:var(--success);background:var(--success-light);color:var(--success-dark)}
+.tf-btn.selected-false{border-color:var(--danger);background:var(--danger-light);color:var(--danger-dark)}
+/* FILL BLANK */
+.fill-input{width:100%;padding:12px 16px;border:2px solid var(--border);border-radius:10px;font-size:15px;outline:none;transition:.2s}
+.fill-input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(14,165,233,.1)}
+/* OPEN QUESTION */
+.open-input{width:100%;padding:12px 16px;border:2px solid var(--border);border-radius:10px;font-size:15px;outline:none;resize:vertical;min-height:120px;transition:.2s;font-family:inherit}
+.open-input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(14,165,233,.1)}
+/* MATCHING */
+.matching-table{width:100%;border-collapse:separate;border-spacing:0 8px}
+.matching-table td{padding:4px 6px}
+.match-left{font-size:14px;font-weight:600;padding:10px 14px;background:var(--primary-light);border-radius:8px;white-space:nowrap}
+.match-arrow{font-size:18px;color:var(--muted);text-align:center;padding:0 8px}
+.match-select{width:100%;padding:10px 12px;border:2px solid var(--border);border-radius:8px;font-size:14px;background:#fff;cursor:pointer;outline:none;transition:.2s}
+.match-select:focus{border-color:var(--primary)}
+.match-select.chosen{border-color:var(--primary);background:var(--primary-light)}
+
+/* SUBMIT FOOTER */
+.submit-footer{position:sticky;bottom:0;background:#fff;border-top:2px solid var(--border);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 -4px 12px rgba(0,0,0,.06)}
+.submit-info{font-size:13px;color:var(--muted)}
+.btn-submit{padding:12px 28px;border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;background:linear-gradient(135deg,var(--success),#059669);color:#fff;transition:.2s}
+.btn-submit:hover{opacity:.9;transform:translateY(-1px)}
+.btn-submit:disabled{opacity:.5;cursor:default;transform:none}
+
+/* ===== RESULTS VIEW ===== */
+#view-results{background:var(--bg)}
+.results-hero{background:linear-gradient(135deg,#0EA5E9 0%,#6366F1 100%);color:#fff;padding:40px 20px;text-align:center}
+.score-circle{width:130px;height:130px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:900;margin:0 auto 16px;border:5px solid rgba(255,255,255,.3)}
+.score-circle.pass{background:rgba(16,185,129,.3);border-color:#10B981}
+.score-circle.mid{background:rgba(245,158,11,.3);border-color:#F59E0B}
+.score-circle.fail{background:rgba(239,68,68,.3);border-color:#EF4444}
+.results-title{font-size:22px;font-weight:700;margin-bottom:4px}
+.results-subtitle{font-size:15px;opacity:.85}
+.results-detail{font-size:13px;opacity:.7;margin-top:8px}
+.results-body{padding:20px;max-width:800px;margin:0 auto}
+.result-question-card{background:#fff;border-radius:12px;padding:20px;margin-bottom:14px;box-shadow:0 2px 6px rgba(0,0,0,.06);border-left:4px solid var(--border)}
+.result-question-card.correct{border-left-color:var(--success)}
+.rq-group{display:flex;align-items:center;gap:8px;margin:18px 0 10px;font-size:13px;font-weight:700;letter-spacing:.02em;color:var(--muted)}
+.rq-group::before{content:'';width:10px;height:10px;border-radius:50%;background:var(--warning);flex-shrink:0}
+.rq-group-wrong::before{background:var(--danger)}
+.rq-group-correct::before{background:var(--success)}
+.result-question-card.incorrect{border-left-color:var(--danger)}
+.result-question-card.manual{border-left-color:var(--warning)}
+.result-question-card.partial{border-left-color:var(--warning)}
+.rq-header{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.rq-badge{padding:4px 10px;border-radius:20px;font-size:12px;font-weight:700}
+.badge-correct{background:var(--success-light);color:var(--success-dark)}
+.badge-incorrect{background:var(--danger-light);color:var(--danger-dark)}
+.badge-manual{background:var(--warning-light);color:#92400E}
+.badge-partial{background:var(--warning-light);color:#92400E}
+.rq-pts{margin-left:auto;font-size:13px;font-weight:700;color:var(--muted)}
+.rq-question{font-size:16px;font-weight:600;margin-bottom:14px;line-height:1.5}
+.rq-answers{display:flex;flex-direction:column;gap:8px;font-size:14px}
+.rq-my-answer{padding:10px 14px;border-radius:8px;background:#F8FAFC;border:2px solid var(--border)}
+.rq-my-answer.correct-ans{background:var(--success-light);border-color:var(--success)}
+.rq-my-answer.wrong-ans{background:var(--danger-light);border-color:var(--danger)}
+.rq-correct-answer{padding:10px 14px;border-radius:8px;background:var(--success-light);border:2px solid var(--success);font-weight:600}
+.rq-lbl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;color:var(--muted)}
+.rq-option{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:8px;white-space:pre-wrap}
+.rq-option.opt-correct{background:var(--success-light);color:var(--success-dark)}
+.rq-option.opt-wrong{background:var(--danger-light);color:var(--danger-dark)}
+.rq-option.opt-neutral{background:#F8FAFC;color:var(--muted)}
+.rq-option.opt-missed{background:var(--success-light);color:var(--success-dark);opacity:.7}
+
+/* ENDED VIEW */
+#view-ended{align-items:center;justify-content:center;background:linear-gradient(135deg,#64748B,#374151);color:#fff}
+.ended-card{background:rgba(255,255,255,.1);backdrop-filter:blur(10px);border-radius:20px;padding:40px;text-align:center;max-width:400px;width:90%}
+.ended-card h2{font-size:24px;font-weight:700;margin:16px 0 8px}
+.ended-card p{opacity:.8;font-size:15px}
+/* THEME BUTTON */
+.theme-float-btn{position:fixed;top:12px;right:12px;z-index:300;background:rgba(0,0,0,.35);backdrop-filter:blur(6px);border:1.5px solid rgba(255,255,255,.25);color:#fff;padding:6px 13px;border-radius:20px;cursor:pointer;font-size:13px;font-weight:700;transition:.2s}
+.theme-float-btn:hover{background:rgba(0,0,0,.55)}
+/* ===== DARK MODE ===== */
+body.dark{--primary:#38BDF8;--primary-h:#0EA5E9;--primary-light:#0C4A6E;--success:#34D399;--success-light:#064E3B;--success-dark:#A7F3D0;--danger:#F87171;--danger-light:#450A0A;--danger-dark:#FCA5A5;--warning:#FCD34D;--warning-light:#3D2000;--bg:#0F172A;--card:#1E293B;--border:#1E3A5F;--text:#F1F5F9;--muted:#94A3B8}
+body.dark .join-card{background:var(--card);color:var(--text)}
+body.dark .form-control,.dark .fill-input,.dark .open-input{background:var(--bg);color:var(--text);border-color:var(--border)}
+body.dark .form-control::placeholder,.dark .fill-input::placeholder,.dark .open-input::placeholder{color:var(--muted)}
+body.dark .test-header,.dark .submit-footer{background:var(--card);border-color:var(--border)}
+body.dark .question-card{background:var(--card)}
+body.dark .question-card.answered{border-color:var(--primary-light)}
+body.dark .option-label{border-color:var(--border);color:var(--text)}
+body.dark .option-label:hover,.dark .option-label.selected{border-color:var(--primary);background:var(--primary-light)}
+body.dark .tf-btn{border-color:var(--border);background:var(--card);color:var(--muted)}
+body.dark .match-left{background:var(--primary-light);color:var(--primary)}
+body.dark .match-select{background:var(--card);color:var(--text);border-color:var(--border)}
+body.dark .match-select option{background:var(--card)}
+body.dark #view-join{background:linear-gradient(135deg,#0C4A6E 0%,#312E81 100%)}
+body.dark .waiting-card{background:var(--card);color:var(--text)}
+body.dark .waiting-sub,.dark .waiting-code{color:var(--muted)}
+body.dark .results-body .rq-my-answer{background:var(--bg);border-color:var(--border);color:var(--text)}
+body.dark .fb-partial .fb-banner,body.dark .badge-partial{color:#FDE68A}
+body.dark .rq-option.opt-correct{background:#064E3B;color:#6EE7B7}
+body.dark .rq-option.opt-wrong{background:#450A0A;color:#FCA5A5}
+body.dark .rq-option.opt-missed{background:#064E3B;color:#6EE7B7;opacity:.65}
+body.dark .rq-option.opt-neutral{background:var(--bg);color:var(--muted)}
+body.dark .result-question-card{background:var(--card)}
+body.dark .rq-question{color:var(--text)}
+body.dark .rq-correct-answer{background:#064E3B;border-color:var(--success);color:#6EE7B7}
+body.dark .results-body{background:var(--bg)}
+/* ===== Editor de cod (tema VS Code Dark) ===== */
+.ce{border-radius:10px;overflow:hidden;background:#1e1e1e;border:1px solid #3c3c3c;margin:4px 0;color:#d4d4d4;text-align:left}
+.ce-bar{display:flex;align-items:center;gap:10px;background:#252526;padding:6px 12px;font:12px/1.4 'Segoe UI',system-ui,sans-serif;color:#9d9d9d;border-bottom:1px solid #3c3c3c}
+.ce-tab{background:#1e1e1e;color:#fff;padding:3px 12px;border-radius:4px 4px 0 0;font-weight:600}
+.ce-lang{margin-left:auto}
+.ce-reset{background:transparent;border:1px solid #555;color:#ccc;border-radius:6px;font-size:11px;padding:2px 8px;cursor:pointer}
+.ce-reset:hover{background:#333;color:#fff}
+.ce-main{display:flex;align-items:stretch}
+.ce-gutter,.ce-hl,.ce-ta{font:14px/22px 'Cascadia Code','Cascadia Mono',Consolas,'SF Mono',Menlo,'Liberation Mono',monospace;tab-size:4;margin:0;white-space:pre}
+.ce-gutter{padding:8px 10px 8px 12px;color:#6e7681;text-align:right;user-select:none;background:#1e1e1e;border-right:1px solid #2d2d2d;min-width:40px;overflow:hidden}
+.ce-scroll{flex:1;min-width:0;overflow-x:auto;overflow-y:hidden}
+.ce-inner{position:relative;min-width:100%;width:max-content}
+.ce-hl{padding:8px 14px;min-height:100%;color:#d4d4d4;pointer-events:none;box-sizing:border-box}
+.ce-ta{position:absolute;inset:0;width:100%;height:100%;padding:8px 14px;box-sizing:border-box;border:0;outline:0;resize:none;overflow:hidden;background:transparent;color:transparent;caret-color:#fff;-webkit-text-fill-color:transparent}
+.ce-ta::selection{background:#264f78;-webkit-text-fill-color:transparent}
+.ce:focus-within{border-color:#007acc;box-shadow:0 0 0 2px rgba(0,122,204,.35)}
+.ce-static .ce-hl{padding:8px 14px;min-height:0}
+.tk-c{color:#6a9955;font-style:italic}.tk-s{color:#ce9178}.tk-n{color:#b5cea8}.tk-k{color:#c586c0}.tk-l{color:#569cd6}.tk-t{color:#4ec9b0}.tk-f{color:#dcdcaa}
+.code-task-hint{font-size:12px;color:var(--muted,#64748b);margin-top:6px}
+/* =====================================================================
+   QM COLOR THEME v5 — doar culori și animații de culoare (elev)
+   Nu modifică dimensiuni, spații, layout sau comportament.
+   ===================================================================== */
+:root{
+  --primary:#0284C7; --primary-h:#0369A1; --primary-light:#E3F3FF;
+  --accent:#6366F1; --accent2:#8B5CF6; --accent3:#0D9488;
+  --success:#059669; --success-light:#D9F7E8; --success-dark:#065F46;
+  --danger:#E11D48; --danger-light:#FFE3E8; --danger-dark:#9F1239;
+  --warning:#D97706; --warning-light:#FFF0C9;
+  --bg:#EEF6FF; --card:#FFFFFF; --border:#D6E8FA;
+  --text:#0F1B3A; --muted:#566384;
+  --glow:rgba(79,70,229,.40);
+  --btn-g:linear-gradient(120deg,#0369A1,#4F46E5,#7C3AED,#0369A1);
+  --hero-g:linear-gradient(135deg,#0369A1,#4F46E5,#7C3AED,#0E7490,#0369A1);
+  --strip-g:linear-gradient(90deg,#0EA5E9,#6366F1,#A855F7,#14B8A6,#0EA5E9);
+  --aur-a:rgba(14,165,233,.18); --aur-b:rgba(139,92,246,.15); --aur-c:rgba(20,184,166,.12);
+  --ring:rgba(2,132,199,.45);
+}
+body.dark{
+  --primary:#7DD3FC; --primary-h:#BAE6FD; --primary-light:#0F3558;
+  --accent:#A5B4FC; --accent2:#C4B5FD; --accent3:#5EEAD4;
+  --success:#34D399; --success-light:#0A3D32; --success-dark:#A7F3D0;
+  --danger:#FB7185; --danger-light:#4A1120; --danger-dark:#FDA4AF;
+  --warning:#FBBF24; --warning-light:#3F2A06;
+  --bg:#070C20; --card:#111A3A; --border:#24336A;
+  --text:#EEF3FF; --muted:#9FB0D6;
+  --glow:rgba(99,102,241,.6);
+  --hero-g:linear-gradient(135deg,#0C4A6E,#312E81,#4C1D95,#134E4A,#0C4A6E);
+  --strip-g:linear-gradient(90deg,#38BDF8,#818CF8,#C084FC,#2DD4BF,#38BDF8);
+  --aur-a:rgba(56,189,248,.20); --aur-b:rgba(139,92,246,.22); --aur-c:rgba(45,212,191,.13);
+  --ring:rgba(125,211,252,.5);
+}
+
+/* ---------- Fundal: aurora lentă ---------- */
+body{background:var(--bg);color:var(--text)}
+body::before{content:"";position:fixed;inset:-25%;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(38% 38% at 16% 20%,var(--aur-a),transparent 70%),
+    radial-gradient(34% 34% at 84% 16%,var(--aur-b),transparent 70%),
+    radial-gradient(40% 40% at 72% 86%,var(--aur-c),transparent 70%),
+    radial-gradient(30% 30% at 10% 84%,var(--aur-b),transparent 70%)}
+#view-test,#view-results,body.dark #view-test,body.dark #view-results{background:transparent}
+#view-test.single-mode{background:linear-gradient(180deg,rgba(255,255,255,.88),rgba(238,246,255,.78))}
+body.dark #view-test.single-mode{background:linear-gradient(180deg,rgba(17,26,58,.86),rgba(7,12,32,.7))}
+
+/* ---------- Intrare / așteptare / încheiat: gradient animat ---------- */
+#view-join,#view-waiting,#view-rejoin{
+  background:
+    radial-gradient(circle at 14% 18%,rgba(255,255,255,.20),transparent 38%),
+    radial-gradient(circle at 88% 84%,rgba(34,211,238,.28),transparent 44%),
+    var(--hero-g);
+  background-size:100% 100%,100% 100%,320% 320%}
+body.dark #view-join,body.dark #view-waiting,body.dark #view-rejoin{
+  background:
+    radial-gradient(circle at 14% 18%,rgba(125,211,252,.16),transparent 38%),
+    radial-gradient(circle at 88% 84%,rgba(167,139,250,.22),transparent 44%),
+    var(--hero-g);
+  background-size:100% 100%,100% 100%,320% 320%}
+#view-ended{background:linear-gradient(135deg,#334155,#3730A3,#4C1D95,#1E293B,#334155);background-size:320% 320%}
+.join-card,.waiting-card{
+  background:var(--strip-g) 0 0/300% 4px no-repeat,var(--card);
+  box-shadow:0 24px 70px rgba(30,27,100,.35),0 0 0 1px rgba(255,255,255,.35)}
+body.dark .join-card,body.dark .waiting-card{
+  background:var(--strip-g) 0 0/300% 4px no-repeat,var(--card);
+  box-shadow:0 24px 70px rgba(0,0,0,.65),0 0 0 1px var(--border)}
+.join-logo h1{background:linear-gradient(100deg,#0369A1,#4F46E5,#7C3AED,#0E7490,#0369A1);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:#4F46E5}
+body.dark .join-logo h1{background-image:linear-gradient(100deg,#7DD3FC,#C7D2FE,#E9D5FF,#5EEAD4,#7DD3FC);background-size:250% 100%;-webkit-background-clip:text;background-clip:text}
+.join-logo p{color:var(--muted)}
+.ended-card{background:rgba(255,255,255,.12);box-shadow:0 0 0 1px rgba(255,255,255,.22),0 20px 50px rgba(0,0,0,.3)}
+.spinner{border-color:var(--primary-light);border-top-color:#6366F1;box-shadow:0 0 18px -4px var(--glow)}
+.waiting-code strong{color:#4F46E5}
+body.dark .waiting-code strong{color:#A5B4FC}
+
+/* ---------- Formulare ---------- */
+.form-control{background:#F6FAFF;border-color:#D6E8FA;color:var(--text)}
+body.dark .form-control,body.dark .fill-input,body.dark .open-input{background:#0B1230;border-color:var(--border);color:var(--text)}
+.form-control:focus,.fill-input:focus,.open-input:focus{border-color:var(--accent);box-shadow:0 0 0 4px var(--aur-b),0 0 16px -2px var(--glow)}
+.form-control:focus{background:#fff}
+body.dark .form-control:focus{background:#0B1230}
+.fill-input,.open-input{background:var(--card);color:var(--text);border-color:var(--border)}
+.error-msg{background:var(--danger-light);color:var(--danger-dark)}
+
+/* ---------- Butoane ---------- */
+.btn-join,.slide-btn.primary,body.dark .slide-btn.primary,.btn-check{
+  background:var(--btn-g);background-size:220% 100%;color:#fff;border-color:transparent;box-shadow:0 3px 12px -3px var(--glow)}
+.btn-join:hover,.slide-btn.primary:hover:not(:disabled),.btn-check:hover:not(:disabled){background-position:100% 0;box-shadow:0 8px 22px -4px var(--glow);opacity:1}
+.btn-submit{background:linear-gradient(120deg,#047857,#0F766E,#059669);background-size:220% 100%;box-shadow:0 3px 12px -3px rgba(5,150,105,.6)}
+.btn-submit:hover{background-position:100% 0}
+.slide-btn{background:var(--card);border-color:var(--border);color:var(--text)}
+.slide-btn:hover:not(:disabled){border-color:var(--accent);box-shadow:0 0 14px -4px var(--glow)}
+.slide-btn:disabled,body.dark .slide-btn:disabled{background:rgba(120,140,180,.18);color:var(--muted);border-color:transparent;opacity:.75}
+.theme-test-btn{border-color:var(--border);color:var(--text);background:var(--card)}
+.theme-test-btn:hover{border-color:var(--accent);box-shadow:0 0 12px -4px var(--glow)}
+.theme-float-btn{background:rgba(20,16,70,.45);border-color:rgba(255,255,255,.35)}
+.theme-float-btn:hover{background:rgba(20,16,70,.7)}
+.finish-top:hover{color:var(--accent)}
+#fs-overlay{background:linear-gradient(135deg,#0B1030,#1E1B4B,#0B1030)}
+#fs-overlay button{background:var(--btn-g);box-shadow:0 4px 18px -3px var(--glow)}
+#conn-banner{background:linear-gradient(90deg,#B45309,#C2410C)}
+
+/* ---------- Antet test, progres, cronometru ---------- */
+.test-header{background:var(--strip-g) 0 100%/300% 3px no-repeat,var(--card);border-bottom-color:var(--border);box-shadow:0 2px 14px -4px var(--glow)}
+body.dark .test-header{background:var(--strip-g) 0 100%/300% 3px no-repeat,var(--card);box-shadow:0 2px 18px -6px rgba(0,0,0,.8)}
+.progress-bar-wrap{background:var(--border)}
+.progress-bar-fill{background:repeating-linear-gradient(115deg,rgba(255,255,255,.3) 0 8px,transparent 8px 16px),linear-gradient(90deg,#0EA5E9,#6366F1,#A855F7);box-shadow:0 0 10px -1px var(--glow)}
+.timer-display{background:linear-gradient(120deg,var(--primary-light),rgba(99,102,241,.16));color:var(--primary)}
+body.dark .timer-display{background:linear-gradient(120deg,#0F3558,#2A2A72);color:#BAE6FD}
+.timer-display.urgent,body.dark .timer-display.urgent{color:var(--danger-dark);background:var(--danger-light)}
+.q-pts-badge{background:linear-gradient(120deg,var(--primary-light),rgba(99,102,241,.16));color:var(--primary)}
+body.dark .q-pts-badge{color:#BAE6FD}
+
+/* ---------- Întrebări și variante ---------- */
+.question-card{background:var(--card);box-shadow:0 2px 10px -2px rgba(30,60,140,.14),0 0 0 1px var(--border)}
+body.dark .question-card{box-shadow:0 2px 14px rgba(0,0,0,.5),0 0 0 1px var(--border)}
+.question-card.answered,body.dark .question-card.answered{border-color:var(--ring)}
+.option-label,.tf-btn{background:var(--card);border-color:var(--border);box-shadow:0 1px 4px -1px rgba(30,60,140,.16)}
+body.dark .option-label,body.dark .tf-btn{background:var(--card);border-color:var(--border);box-shadow:none}
+.option-label:hover,body.dark .option-label:hover{border-color:var(--ring);background:linear-gradient(90deg,var(--primary-light),rgba(99,102,241,.06) 130%)}
+.option-label.selected,body.dark .option-label.selected{border-color:var(--accent);background:linear-gradient(90deg,rgba(14,165,233,.18),rgba(99,102,241,.14));box-shadow:0 0 0 1px var(--accent),0 0 18px -5px var(--glow)}
+.opt-letter{background:var(--card);border-color:var(--muted);color:var(--text)}
+.option-label.selected .opt-letter{background:var(--btn-g);border-color:transparent;color:#fff}
+body.dark .option-label.selected .opt-letter{background:linear-gradient(120deg,#7DD3FC,#A5B4FC);border-color:transparent;color:#0B1030}
+.tf-btn{color:var(--muted)}
+.tf-btn:hover,body.dark .tf-btn:hover{border-color:var(--ring);color:var(--primary);background:var(--primary-light)}
+.tf-btn.selected-true{border-color:var(--success);background:var(--success-light);color:var(--success-dark)}
+.tf-btn.selected-false{border-color:var(--danger);background:var(--danger-light);color:var(--danger-dark)}
+.match-left,body.dark .match-left{background:linear-gradient(90deg,var(--primary-light),rgba(99,102,241,.12));color:var(--primary)}
+body.dark .match-left{color:#BAE6FD}
+.match-select{background:var(--card);color:var(--text);border-color:var(--border)}
+.match-select:focus{border-color:var(--accent)}
+.match-select.chosen,body.dark .match-select.chosen{background:var(--primary-light);border-color:var(--accent)}
+
+/* ---------- Feedback instant: verde / roșu / galben ---------- */
+.question-card.fb-correct{--ring2:rgba(16,185,129,.55)}
+.question-card.fb-wrong{--ring2:rgba(244,63,94,.55)}
+.question-card.fb-partial{--ring2:rgba(245,158,11,.55)}
+.fb-correct .fb-banner{background:linear-gradient(90deg,var(--success-light),transparent 150%);color:var(--success-dark)}
+.fb-wrong .fb-banner{background:linear-gradient(90deg,var(--danger-light),transparent 150%);color:var(--danger-dark)}
+.fb-partial .fb-banner{background:linear-gradient(90deg,var(--warning-light),transparent 150%);color:#78350F}
+body.dark .fb-partial .fb-banner{color:#FDE68A}
+.option-label.mark-ok{box-shadow:0 0 0 1px var(--success),0 0 18px -4px rgba(16,185,129,.7)}
+.option-label.mark-bad{box-shadow:0 0 0 1px var(--danger),0 0 18px -4px rgba(244,63,94,.7)}
+
+/* ---------- Bara de slide-uri și panouri ---------- */
+#slide-bar{background:linear-gradient(90deg,#E3F1FF,#ECE9FF,#DDF6F2,#E3F1FF);background-size:300% 100%;border-top-color:#C9DBF2;box-shadow:0 -6px 20px -8px var(--glow)}
+body.dark #slide-bar{background:linear-gradient(90deg,#0F1A3D,#1A1850,#0E2A3C,#0F1A3D);background-size:300% 100%;border-top-color:var(--border)}
+.slide-count{color:var(--text)}
+#skip-banner{background:linear-gradient(100deg,#B45309,#C2410C,#BE123C,#C2410C,#B45309);background-size:300% 100%;color:#fff}
+.slide-panel{background:linear-gradient(145deg,#E6F2FF,#EFE9FF);box-shadow:0 0 0 1px var(--border),0 14px 40px -14px var(--glow)}
+body.dark .slide-panel{background:linear-gradient(145deg,#111A3A,#1B1A4E);box-shadow:0 0 0 1px var(--border),0 14px 40px -14px rgba(0,0,0,.8)}
+.skip-icon-btn{background:var(--card);border-color:var(--border);color:var(--text)}
+.skip-icon-btn .skip-badge{background:linear-gradient(120deg,#C2410C,#BE123C);color:#fff;box-shadow:0 2px 8px -1px rgba(194,65,12,.6)}
+.done-icon{background:linear-gradient(135deg,#047857,#0D9488);box-shadow:0 8px 26px -4px rgba(5,150,105,.6)}
+
+/* ---------- Rezultate ---------- */
+.results-hero{background:var(--hero-g);background-size:320% 320%}
+.score-circle{box-shadow:0 0 28px -4px rgba(255,255,255,.35)}
+.score-circle.pass{background:rgba(16,185,129,.35);border-color:#6EE7B7;box-shadow:0 0 30px -2px rgba(52,211,153,.7)}
+.score-circle.mid{background:rgba(245,158,11,.35);border-color:#FCD34D;box-shadow:0 0 30px -2px rgba(251,191,36,.7)}
+.score-circle.fail{background:rgba(244,63,94,.35);border-color:#FDA4AF;box-shadow:0 0 30px -2px rgba(251,113,133,.7)}
+.result-question-card{background:var(--card);box-shadow:0 2px 10px -2px rgba(30,60,140,.14),0 0 0 1px var(--border)}
+body.dark .result-question-card{background:var(--card);box-shadow:0 2px 14px rgba(0,0,0,.5),0 0 0 1px var(--border)}
+.rq-my-answer{background:#F6FAFF;border-color:var(--border)}
+.rq-option.opt-neutral{background:#F2F7FD;color:var(--muted)}
+.badge-correct{background:var(--success-light);color:var(--success-dark)}
+.badge-incorrect{background:var(--danger-light);color:var(--danger-dark)}
+.badge-manual,.badge-partial{background:var(--warning-light);color:#78350F}
+body.dark .badge-manual,body.dark .badge-partial{color:#FDE68A}
+#warn-banner{background:linear-gradient(90deg,#FFF3CF,#FFE6C2);color:#78350F;border-color:#D97706}
+body.dark #warn-banner{background:linear-gradient(90deg,#3F2A06,#4A2308);color:#FDE68A;border-color:#FBBF24}
+
+/* =====================================================================
+   ANIMAȚII DE CULOARE (respectă „reduce motion" din sistem)
+   ===================================================================== */
+@media (prefers-reduced-motion:no-preference){
+  body::before{animation:qmAurora 38s ease-in-out infinite alternate;will-change:transform}
+  #view-join,#view-waiting,#view-rejoin,body.dark #view-join,body.dark #view-waiting,body.dark #view-rejoin{animation:qmBg 20s ease-in-out infinite alternate}
+  #view-ended{animation:qmBgFull 24s ease-in-out infinite alternate}
+  .results-hero{animation:qmBgFull 18s ease-in-out infinite alternate}
+  .join-card,.waiting-card,.test-header{animation:qmStrip 9s ease-in-out infinite alternate}
+  .join-logo h1{animation:qmFlow 8s ease-in-out infinite alternate}
+  .btn-join,.slide-btn.primary,.btn-check,.btn-submit{transition:background-position .6s ease,box-shadow .25s ease,transform .15s}
+  .progress-bar-fill{animation:qmStripes 1.2s linear infinite}
+  #slide-bar{animation:qmFlow 22s ease-in-out infinite alternate}
+  #skip-banner{animation:qmFlow 14s ease-in-out infinite alternate}
+  .done-icon{animation:qmPulse 2.4s ease-out infinite;--pulse:rgba(5,150,105,.5)}
+  .score-circle.pass{animation:qmPulse 2.8s ease-out infinite;--pulse:rgba(52,211,153,.5)}
+  .score-circle.mid{animation:qmPulse 2.8s ease-out infinite;--pulse:rgba(251,191,36,.5)}
+  .score-circle.fail{animation:qmPulse 2.8s ease-out infinite;--pulse:rgba(251,113,133,.5)}
+  .spinner{animation:spin 1s linear infinite,qmSpinGlow 2.4s ease-in-out infinite alternate}
+  .option-label.selected{animation:qmSoftGlow 3.2s ease-in-out infinite alternate}
+  .fb-correct .fb-banner,.fb-wrong .fb-banner,.fb-partial .fb-banner{animation:qmFlash 1s ease-out 1}
+  .option-label.mark-ok,.option-label.mark-bad{animation:qmFlash .9s ease-out 1;--ring2:rgba(16,185,129,.55)}
+  .option-label.mark-bad{--ring2:rgba(244,63,94,.55)}
+  body.qm-testing::before,body.qm-testing .test-header,body.qm-testing .progress-bar-fill,body.qm-testing #slide-bar,
+  body.qm-testing #skip-banner,body.qm-testing .option-label.selected:not(.mark-ok):not(.mark-bad){animation:none}
+}
+@media (prefers-reduced-motion:no-preference){
+  .option-label:active:not(.locked),.tf-btn:active:not(:disabled),.slide-btn:active:not(:disabled),.btn-check:active:not(:disabled),.btn-submit:active:not(:disabled),.rv-tile:active{transform:scale(.97)}
+  .option-label.selected .opt-letter{animation:qmPick .34s cubic-bezier(.34,1.56,.64,1) 1}
+  .option-label.mark-ok .opt-letter,.option-label.mark-bad .opt-letter{animation:qmPick .4s cubic-bezier(.34,1.56,.64,1) 1}
+  .tf-btn.selected-true,.tf-btn.selected-false{animation:qmTap .3s ease-out 1}
+  .rv-tile{transition:transform .12s}
+}
+@keyframes qmPick{0%{transform:scale(.55)}100%{transform:none}}
+@keyframes qmTap{0%{transform:scale(.96)}60%{transform:scale(1.02)}100%{transform:none}}
+@keyframes qmAurora{
+  0%{transform:translate3d(-3%,-2%,0) scale(1) rotate(0deg)}
+  50%{transform:translate3d(3%,2%,0) scale(1.08) rotate(4deg)}
+  100%{transform:translate3d(-2%,4%,0) scale(1.03) rotate(-3deg)}}
+@keyframes qmBg{from{background-position:0 0,0 0,0% 50%}to{background-position:0 0,0 0,100% 50%}}
+@keyframes qmBgFull{from{background-position:0% 50%}to{background-position:100% 50%}}
+@keyframes qmFlow{from{background-position:0% 50%}to{background-position:100% 50%}}
+@keyframes qmStrip{from{background-position-x:0%,0}to{background-position-x:100%,0}}
+@keyframes qmStripes{from{background-position-x:0,0}to{background-position-x:16px,0}}
+@keyframes qmPulse{0%{box-shadow:0 0 0 0 var(--pulse)}100%{box-shadow:0 0 0 18px transparent}}
+@keyframes qmSpinGlow{from{filter:drop-shadow(0 0 2px rgba(99,102,241,.2))}to{filter:drop-shadow(0 0 9px rgba(99,102,241,.7))}}
+@keyframes qmFlash{0%{box-shadow:0 0 0 0 var(--ring2,rgba(99,102,241,.5))}100%{box-shadow:0 0 0 14px transparent}}
+@keyframes qmSoftGlow{from{box-shadow:0 0 0 1px var(--accent),0 0 8px -5px var(--glow)}to{box-shadow:0 0 0 1px var(--accent),0 0 20px -4px var(--glow)}}
+/* ===== sfârșit QM COLOR THEME v5 ===== */
+/* ===== Revizuire (stil Certiport), listă de nume, scor Certiport ===== */
+.q-head-r{margin-left:auto;display:flex;align-items:center;gap:8px}
+.flag-btn{border:1px solid var(--border,#E2E8F0);background:transparent;color:var(--muted);border-radius:999px;padding:3px 10px;font:600 11px/1.4 inherit;cursor:pointer;text-transform:none;letter-spacing:0}
+.flag-btn:hover{border-color:#F59E0B;color:#B45309}
+.flag-btn.on{background:#FEF3C7;border-color:#F59E0B;color:#92400E}
+body.dark .flag-btn.on{background:#3F2A06;color:#FCD34D}
+.question-card.flagged{box-shadow:inset 4px 0 0 #F59E0B}
+/* ===== ALL DONE (ecran scurt înainte de rezultat; doar transform/opacity, fără blur) ===== */
+#done-fx{position:fixed;inset:0;z-index:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;cursor:pointer;color:#fff;
+  background:radial-gradient(circle at 50% 42%,#065F46 0%,#0B3B35 38%,#0F172A 78%);opacity:1;transition:opacity .35s ease;contain:strict}
+#done-fx.hidden{display:none}
+#done-fx.out{opacity:0;pointer-events:none}
+.dfx-stage{position:relative;width:132px;height:132px;margin-bottom:12px}
+.dfx-check{position:absolute;inset:0;width:132px;height:132px}
+.dfx-check circle{fill:#10B981;transform-origin:50% 50%}
+.dfx-check path{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:48;stroke-dashoffset:0}
+.dfx-ring{position:absolute;inset:0;border-radius:50%;border:4px solid #34D399;opacity:0}
+.dfx-burst i{position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4.5px;border-radius:2px;opacity:0;background:var(--c)}
+.dfx-title{font-size:clamp(40px,11vw,76px);font-weight:900;letter-spacing:.06em;line-height:1;text-shadow:0 4px 24px rgba(16,185,129,.45)}
+.dfx-sub{font-size:16px;color:#A7F3D0;font-weight:600}
+@media (prefers-reduced-motion:no-preference){
+  #done-fx.play .dfx-check circle{animation:dfxPop .5s cubic-bezier(.34,1.56,.64,1) both}
+  #done-fx.play .dfx-check path{animation:dfxDraw .45s .3s ease-out both}
+  #done-fx.play .dfx-ring{animation:dfxRing .9s .25s ease-out both}
+  #done-fx.play .dfx-burst i{animation:dfxBurst .95s .3s cubic-bezier(.2,.7,.3,1) both}
+  #done-fx.play .dfx-title{animation:dfxUp .5s .45s cubic-bezier(.34,1.4,.64,1) both}
+  #done-fx.play .dfx-sub{animation:dfxUp .5s .6s ease-out both}
+}
+@keyframes dfxPop{from{transform:scale(0)}to{transform:scale(1)}}
+@keyframes dfxDraw{from{stroke-dashoffset:48}to{stroke-dashoffset:0}}
+@keyframes dfxRing{from{transform:scale(.8);opacity:.9}to{transform:scale(2.1);opacity:0}}
+@keyframes dfxBurst{0%{transform:rotate(var(--a)) translateY(0) scale(.6);opacity:1}80%{opacity:1}100%{transform:rotate(var(--a)) translateY(-112px) rotate(200deg) scale(1);opacity:0}}
+@keyframes dfxUp{from{transform:translateY(18px) scale(.92);opacity:0}to{transform:none;opacity:1}}
+#review-overlay{position:fixed;inset:0;z-index:450;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:16px;overscroll-behavior:contain}
+.rv-box{background:var(--card,#fff);color:var(--text);border-radius:16px;width:100%;max-width:640px;max-height:90vh;overflow:auto;padding:24px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.rv-box h2{font-size:20px;margin-bottom:4px}
+.rv-sum{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 16px;font-size:13px}
+.rv-sum span{padding:4px 10px;border-radius:999px;background:var(--bg,#F1F5F9);font-weight:600}
+.rv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+.rv-tile{position:relative;border:2px solid var(--border,#E2E8F0);background:var(--card,#fff);color:var(--text);border-radius:10px;padding:10px 4px;font:700 15px/1 inherit;cursor:pointer}
+.rv-tile.ans{border-color:#10B981;background:rgba(16,185,129,.1)}
+.rv-tile.none{border-style:dashed;color:var(--muted)}
+.rv-tile.flag::after{content:"";position:absolute;top:-7px;right:-6px;width:15px;height:15px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23F59E0B' stroke='%23B45309' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M4 22V4s1-1 4-1 5 2 8 2 4-1 4-1v11s-1 1-4 1-5-2-8-2-4 1-4 1'/%3E%3C/svg%3E") center/contain no-repeat}
+.rv-tile:hover{border-color:#6366F1}
+.rv-legend{font-size:12px;color:var(--muted);margin-top:12px}
+.rv-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px}
+.rv-actions button{padding:11px 20px;border-radius:10px;font:700 14px/1 inherit;cursor:pointer;border:1px solid var(--border,#E2E8F0);background:transparent;color:var(--text)}
+.rv-actions .rv-send{background:#10B981;border-color:#10B981;color:#fff}
+.question-card.rv-flash{animation:rvFlash 1.2s ease-out 1}
+@keyframes rvFlash{0%{box-shadow:0 0 0 4px #6366F1}100%{box-shadow:0 0 0 0 transparent}}
+.cert-badge{display:inline-block;margin:10px 0 4px;padding:8px 16px;border-radius:999px;font-weight:800;font-size:15px}
+.cert-badge.pass{background:#D1FAE5;color:#065F46}.cert-badge.fail{background:#FEE2E2;color:#991B1B}
+body.dark .cert-badge.pass{background:#0B3B31;color:#6EE7B7}body.dark .cert-badge.fail{background:#4A1220;color:#FDA4AF}
+
+/* ===== ICONIȚE SVG (un singur sprite, reutilizat prin <use>; culoarea urmează textul) ===== */
+.ic{width:1.1em;height:1.1em;vertical-align:-.18em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;overflow:visible}
+.big-ic{line-height:1;margin-bottom:4px}
+.join-logo .big-ic{color:var(--primary)}
+.big-ic .ic{width:52px;height:52px;stroke-width:1.6}
+.ic.spin{animation:icSpin .9s linear infinite}
+@keyframes icSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.ic.spin{animation:none}}
+.flag-btn .ic{width:12px;height:12px;vertical-align:-1px}
+.flag-btn.on .ic{fill:#F59E0B}
+.rv-sum .ic,.rv-legend .ic{color:#D97706}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol><symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></symbol><symbol id="i-book" viewBox="0 0 24 24"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></symbol><symbol id="i-cap" viewBox="0 0 24 24"><path d="M21.42 10.92a1 1 0 0 0-.02-1.84L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.83l8.57 3.91a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></symbol><symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol><symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4s1-1 4-1 5 2 8 2 4-1 4-1v11s-1 1-4 1-5-2-8-2-4 1-4 1"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol><symbol id="i-half" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 1 0 20z" fill="currentColor"/></symbol><symbol id="i-hand" viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0"/><path d="M14 10V4a2 2 0 0 0-4 0v2"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></symbol><symbol id="i-loader" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.22-8.56"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol><symbol id="i-maximize" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol><symbol id="i-note" viewBox="0 0 24 24"><path d="M12 22h6a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v10"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10.4 12.6a2 2 0 1 1 3 3L8 21l-4 1 1-4Z"/></symbol><symbol id="i-party" viewBox="0 0 24 24"><path d="M5.8 11.3 2 22l10.7-3.79"/><path d="M4 3h.01"/><path d="M22 8h.01"/><path d="M15 2h.01"/><path d="M22 20h.01"/><path d="m22 2-2.24.75a2.9 2.9 0 0 0-1.96 3.12c.1.86-.57 1.63-1.45 1.63h-.38c-.86 0-1.6.6-1.76 1.44L14 10"/><path d="M11 13c1.93 1.93 2.83 4.17 2 5-.83.83-3.07-.07-5-2-1.93-1.93-2.83-4.17-2-5 .83-.83 3.07.07 5 2Z"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.6v14.8a1 1 0 0 0 1.52.85l11.9-7.4a1 1 0 0 0 0-1.7L8.52 3.75A1 1 0 0 0 7 4.6z" fill="currentColor" stroke="none"/></symbol><symbol id="i-skip" viewBox="0 0 24 24"><path d="m5 4 10 8-10 8z" fill="currentColor" stroke="none"/><path d="M19 5v14"/></symbol><symbol id="i-stop-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><rect x="9" y="9" width="6" height="6" rx="1"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol><symbol id="i-thumbs" viewBox="0 0 24 24"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></symbol><symbol id="i-timer" viewBox="0 0 24 24"><path d="M10 2h4"/><path d="m12 14 3-3"/><circle cx="12" cy="14" r="8"/></symbol><symbol id="i-user-x" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m17 8 5 5"/><path d="m22 8-5 5"/></symbol><symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/><path d="M2 8.82a15 15 0 0 1 4.18-2.65"/><path d="M19 12.86a10 10 0 0 0-2.12-1.44"/><path d="M22 8.82a15 15 0 0 0-11.29-3.76"/><path d="M5 12.86a10 10 0 0 1 5.17-2.69"/><path d="m2 2 20 20"/></symbol><symbol id="i-x-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></symbol><symbol id="i-zap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol></svg>
+
+<div id="conn-banner" class="hidden"><svg class="ic" aria-hidden="true"><use href="#i-wifi-off"/></svg> <span class="i18n">Conexiune pierdută – se reconectează... Răspunsurile tale sunt păstrate.</span></div>
+<div id="warn-banner" class="hidden"></div>
+<div id="fs-overlay" class="hidden">
+  <div class="big-ic"><svg class="ic" aria-hidden="true"><use href="#i-maximize"/></svg></div>
+  <h2>Acest test se susține în ecran complet</h2>
+  <p style="opacity:.8;max-width:420px">Ieșirea din ecran complet sau din fereastra testului este înregistrată și vizibilă profesorului.</p>
+  <button onclick="enterFullscreen()">Intră în ecran complet</button>
+</div>
+<div id="review-overlay" class="hidden"></div>
+<div id="done-fx" class="hidden" role="status" aria-live="polite"><div class="dfx-stage"><div class="dfx-burst"><i style="--a:0deg;--c:#FBBF24"></i><i style="--a:30deg;--c:#34D399"></i><i style="--a:60deg;--c:#60A5FA"></i><i style="--a:90deg;--c:#F472B6"></i><i style="--a:120deg;--c:#A78BFA"></i><i style="--a:150deg;--c:#FB923C"></i><i style="--a:180deg;--c:#FBBF24"></i><i style="--a:210deg;--c:#34D399"></i><i style="--a:240deg;--c:#60A5FA"></i><i style="--a:270deg;--c:#F472B6"></i><i style="--a:300deg;--c:#A78BFA"></i><i style="--a:330deg;--c:#FB923C"></i></div><div class="dfx-ring"></div><svg class="dfx-check" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="25"/><path d="M14.5 27.5l7.5 7.5 15.5-16"/></svg></div><div class="dfx-title">ALL DONE</div><div class="dfx-sub" data-t="Răspunsurile tale au fost trimise.">Răspunsurile tale au fost trimise.</div></div>
+<button id="theme-btn" onclick="toggleTheme()" class="theme-float-btn"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg> Dark</button>
+<button id="lang-btn" onclick="QMI18n.toggle()" class="theme-float-btn lang-btn lang-float" data-tt="Schimbă limba"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg> RU</button>
+
+<!-- ===== VIEW: JOIN ===== -->
+<div id="view-join" class="view">
+  <div class="join-card">
+    <div class="join-logo">
+      <div class="big-ic"><svg class="ic" aria-hidden="true"><use href="#i-cap"/></svg></div>
+      <h1>QuizMaster</h1>
+      <p>Intră în sesiunea de test</p>
+    </div>
+    <div class="form-group">
+      <label>Numele tău</label>
+      <input type="text" id="input-name" class="form-control" placeholder="Ex: Ion Popescu" autocomplete="name" maxlength="60">
+      <select id="input-name-list" class="form-control hidden" aria-label="Numele tău"></select>
+    </div>
+    <div class="form-group">
+      <label>Codul sesiunii</label>
+      <input type="text" id="input-code" class="form-control code-input" placeholder="000000" maxlength="6" inputmode="numeric">
+    </div>
+    <button onclick="joinSession()" class="btn-join" id="btn-join">Intră în test →</button>
+    <div id="join-error" class="error-msg"></div>
+  </div>
+</div>
+
+<!-- ===== VIEW: WAITING ===== -->
+<div id="view-waiting" class="view">
+  <div class="waiting-card">
+    <div class="spinner"></div>
+    <div class="waiting-name" id="waiting-name">Salut!</div>
+    <div class="waiting-sub">Ai intrat cu succes. Așteaptă ca profesorul să pornească testul...</div>
+    <div class="waiting-code"><span class="i18n">Cod sesiune:</span> <strong id="waiting-code">------</strong></div>
+  </div>
+</div>
+
+<!-- ===== VIEW: CERERE DE REINTRARE (nume deja folosit, alt dispozitiv) ===== -->
+<div id="view-rejoin" class="view">
+  <div class="waiting-card">
+    <div class="spinner"></div>
+    <div class="waiting-name" id="rejoin-name">Așteaptă aprobarea profesorului</div>
+    <div class="waiting-sub">Numele acesta este deja folosit în sesiune, de pe alt dispozitiv. Profesorul trebuie să confirme că ești tu.</div>
+    <button class="rj-cancel" onclick="cancelRejoin()" data-t="Anulează">Anulează</button>
+  </div>
+</div>
+
+<!-- ===== VIEW: TEST ===== -->
+<div id="view-test" class="view">
+  <div class="test-header">
+    <div class="test-header-info">
+      <div class="test-header-title" id="test-header-title">Test</div>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar-fill" id="progress-bar" style="width:0%"></div>
+      </div>
+    </div>
+    <div class="progress-text" id="progress-text">0/0 răspunsuri</div>
+    <button class="finish-top hidden" id="btn-finish-top" onclick="submitTest()">Finalizează testul</button>
+    <button class="theme-test-btn" id="btn-theme-test" onclick="toggleTheme()" title="Schimbă tema (luminos / întunecat)"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg> Dark</button>
+    <button class="theme-test-btn lang-btn" onclick="QMI18n.toggle()" data-tt="Schimbă limba"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg> RU</button>
+    <div class="timer-display hidden" id="timer-display"><svg class="ic" aria-hidden="true"><use href="#i-timer"/></svg> <span>--:--</span></div>
+  </div>
+  <div class="questions-container" id="questions-container"></div>
+  <div id="slide-intro" class="slide-panel hidden">
+    <div class="skip-icon-btn"><span class="i18n">Sari peste</span> <svg class="ic" aria-hidden="true"><use href="#i-skip"/></svg><span class="skip-badge" id="intro-count">0</span></div>
+    <h2>Acum răspunde la întrebările sărite</h2>
+    <p id="intro-text"></p>
+    <button class="slide-btn primary" onclick="startSkippedPhase()">Continuă →</button>
+  </div>
+  <div id="slide-done" class="slide-panel hidden">
+    <div class="done-icon">✓</div>
+    <h2>All done!</h2>
+    <p>Ai răspuns la toate întrebările. Apasă mai jos ca să trimiți testul.</p>
+    <button class="slide-btn primary" id="btn-done-submit" onclick="submitTest()">Trimite testul</button>
+  </div>
+  <div id="slide-bar" class="hidden">
+    <div id="skip-banner" class="hidden" role="status"></div>
+    <div class="slide-count" id="slide-count">Întrebarea 1 din 1</div>
+    <div class="slide-actions">
+      <span class="skip-wrap"><button class="slide-btn" id="btn-skip" onclick="skipQuestion()">Sari peste</button><span id="skip-count" class="skip-count hidden" data-tt="Întrebări sărite"></span></span>
+      <button class="slide-btn primary" id="btn-next" onclick="nextQuestion()" disabled>Următoarea →</button>
+    </div>
+  </div>
+  <div class="submit-footer">
+    <div class="submit-info" id="submit-info">Răspunde la toate întrebările și trimite testul.</div>
+    <button class="btn-submit" id="btn-submit" onclick="submitTest()">✓ Trimite Testul</button>
+  </div>
+</div>
+
+<!-- ===== VIEW: RESULTS ===== -->
+<div id="view-results" class="view">
+  <div class="results-hero">
+    <div class="score-circle" id="score-circle">--%</div>
+    <div class="results-exact" id="results-exact"></div>
+    <div class="results-title" id="results-title">Test finalizat!</div>
+    <div class="results-subtitle" id="results-subtitle"></div>
+    <div class="results-detail" id="results-detail"></div>
+  </div>
+  <div class="results-body" id="results-body"></div>
+</div>
+
+<!-- ===== VIEW: ENDED ===== -->
+<div id="view-ended" class="view">
+  <div class="ended-card">
+    <div class="big-ic"><svg class="ic" aria-hidden="true"><use href="#i-stop-circle"/></svg></div>
+    <h2>Sesiunea s-a terminat</h2>
+    <p id="ended-msg">Profesorul a terminat sesiunea.</p>
+    <button onclick="resetAndJoin()" style="margin-top:20px;padding:10px 24px;border:2px solid rgba(255,255,255,.5);background:transparent;color:#fff;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;">Înapoi la pagina principală</button>
+  </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/i18n.js"></script>
+<script src="/celock.js"></script>
+<script src="/qrich.js"></script>
+<script src="/qextra.js"></script>
+<script src="/qmzoom.js"></script>
+<script src="/coderun.js"></script>
+<script>
+// ===== ANIMAȚII INTERACTIVE =====
+// Web Animations: doar transform / opacity (rulează pe placa video, fără recalcularea paginii), câte o singură dată,
+// oprite dacă sistemul cere „mișcare redusă” sau dacă fila nu e vizibilă.
+const FX = (() => {
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const on = el => !!(el && el.animate && !still.matches && !document.hidden);
+  const EASE = 'cubic-bezier(.2,.8,.2,1)', SPRING = 'cubic-bezier(.34,1.45,.64,1)';
+  const run = (el, k, o) => on(el) ? el.animate(k, { duration: 300, easing: EASE, ...o }) : null;
+  const fx = {
+    holdUntil: 0, // cât timp se vede ecranul „All done”, scorul așteaptă
+    slide: (el, dir = 1) => run(el, [{ opacity: 0, transform: `translateX(${dir * 32}px)` }, { opacity: 1, transform: 'none' }], { duration: 320 }),
+    drop: el => run(el, [{ opacity: 0, transform: 'translateY(-18px) scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: SPRING }),
+    rise: (el, delay = 0) => run(el, [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 360, delay, fill: 'backwards' }),
+    fade: el => run(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' }),
+    zoom: el => run(el, [{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: SPRING }),
+    pop: el => run(el, [{ transform: 'scale(.7)' }, { transform: 'scale(1.12)', offset: .6 }, { transform: 'none' }], { duration: 380, easing: 'ease-out' }),
+    nudge: el => run(el, [{ transform: 'translateY(4px)', opacity: .4 }, { transform: 'none', opacity: 1 }], { duration: 260 }),
+    shake: el => run(el, [0, -8, 7, -5, 3, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 420, easing: 'ease-out' }),
+    bounce: el => run(el, [{ transform: 'none' }, { transform: 'scale(1.025)', offset: .35 }, { transform: 'none' }], { duration: 420, easing: 'ease-out' }),
+    // numărătoare 0 → X% pe cercul cu scorul (pornește după „All done”)
+    count(el, from, to) {
+      if (!on(el) || from === to) { el.textContent = to + '%'; return; }
+      const tok = el._fx = {}, dur = 900;
+      let t0 = 0;
+      el.textContent = from + '%';
+      const step = now => {
+        if (el._fx !== tok) return; // între timp s-a afișat alt scor
+        if (now < fx.holdUntil) return requestAnimationFrame(step);
+        t0 = t0 || now;
+        const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+        el.textContent = Math.round(from + (to - from) * e) + '%';
+        if (k < 1) requestAnimationFrame(step); else fx.pop(el);
+      };
+      requestAnimationFrame(step);
+    },
+    wait: () => Math.max(0, fx.holdUntil - performance.now())
+  };
+  return fx;
+})();
+// ===== Editor de cod în stil VS Code (fără biblioteci externe; codul Python / MS SQL se rulează prin server, vezi coderun.js) =====
+const L = QMI18n.t, setT = QMI18n.set, th = QMI18n.html; // traducerea interfeței (vezi i18n.js)
+Object.assign(QMX.ui, { html: th, text: L }); // tipurile noi (cod cu liste, ordonare, Da/Nu, zone) folosesc aceeași traducere
+const CODE_LANGS = { python: 'Python', javascript: 'JavaScript', java: 'Java', c: 'C', cpp: 'C++', csharp: 'C#', php: 'PHP', sql: 'MS SQL', html: 'HTML', css: 'CSS', text: 'Text simplu' };
+const CODE_EXT = { python: 'py', javascript: 'js', java: 'java', c: 'c', cpp: 'cpp', csharp: 'cs', php: 'php', sql: 'sql', html: 'html', css: 'css', text: 'txt' };
+const CODE_KW = {
+  python: 'and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield',
+  javascript: 'async await break case catch class const continue default delete do else export extends finally for function if import in instanceof let new of return switch throw try typeof var void while yield',
+  java: 'abstract break case catch class continue default do else enum extends final finally for if implements import instanceof interface new package private protected public return static super switch throw throws try void volatile while',
+  c: 'break case const continue default do else enum extern for goto if return sizeof static struct switch typedef union volatile while #include #define',
+  cpp: 'auto break case catch class const continue default delete do else enum for if namespace new operator private protected public return static struct switch template throw try typedef using virtual while #include #define',
+  csharp: 'abstract as break case catch class const continue default do else enum finally for foreach if in interface internal is namespace new override private protected public return static struct switch throw try using virtual void while',
+  php: 'abstract and as break case catch class const continue default do echo else elseif extends final for foreach function global if implements include new or private protected public require return static switch throw try use while',
+  sql: 'select from where and or not insert into values update set delete create table alter drop join left right inner outer on group by order having limit as distinct union primary key foreign references null is in like between case when then else end'
+};
+const CODE_LIT = 'None True False null true false undefined NULL this self NaN';
+const CODE_TYPES = 'int float str bool list dict set tuple char double long short string void boolean byte';
+const _kwSets = {};
+const kwSet = lang => _kwSets[lang] || (_kwSets[lang] = new Set((CODE_KW[lang] || '').split(' ').filter(Boolean)));
+const litSet = new Set(CODE_LIT.split(' ')), typeSet = new Set(CODE_TYPES.split(' '));
+const hlEsc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function highlightCode(code, lang) {
+  if (!code) return '';
+  if (lang === 'text' || !CODE_LANGS[lang]) return hlEsc(code);
+  const comment = lang === 'python' ? '#[^\\n]*'
+    : lang === 'sql' ? '--[^\\n]*|\\/\\*[\\s\\S]*?(?:\\*\\/|$)'
+    : lang === 'html' ? '<!--[\\s\\S]*?(?:-->|$)'
+    : lang === 'css' ? '\\/\\*[\\s\\S]*?(?:\\*\\/|$)'
+    : lang === 'php' ? '#[^\\n]*|\\/\\/[^\\n]*|\\/\\*[\\s\\S]*?(?:\\*\\/|$)'
+    : '\\/\\/[^\\n]*|\\/\\*[\\s\\S]*?(?:\\*\\/|$)';
+  const str = '"""[\\s\\S]*?(?:"""|$)|\'\'\'[\\s\\S]*?(?:\'\'\'|$)|"(?:\\\\.|[^"\\\\\\n])*"?|\'(?:\\\\.|[^\'\\\\\\n])*\'?|`(?:\\\\[\\s\\S]|[^`\\\\])*`?';
+  const re = new RegExp(`(${comment})|(${str})|(\\b\\d+(?:\\.\\d+)?\\b)|([A-Za-z_][A-Za-z_0-9]*)`, 'gm');
+  const kws = kwSet(lang);
+  let out = '', last = 0, m;
+  while ((m = re.exec(code))) {
+    out += hlEsc(code.slice(last, m.index));
+    const t = m[0];
+    let cls = '';
+    if (m[1] !== undefined) cls = 'tk-c';
+    else if (m[2] !== undefined) cls = 'tk-s';
+    else if (m[3] !== undefined) cls = 'tk-n';
+    else {
+      const low = lang === 'sql' ? t.toLowerCase() : t;
+      if (litSet.has(t)) cls = 'tk-l';
+      else if (kws.has(low)) cls = 'tk-k';
+      else if (typeSet.has(t)) cls = 'tk-t';
+      else if (code[m.index + t.length] === '(') cls = 'tk-f';
+    }
+    out += cls ? `<span class="${cls}">${hlEsc(t)}</span>` : hlEsc(t);
+    last = m.index + t.length;
+    if (t.length === 0) re.lastIndex++;
+  }
+  return out + hlEsc(code.slice(last));
+}
+const gutterText = n => Array.from({ length: n }, (_, i) => i + 1).join('\n');
+// editor static (afișare cod, doar citire)
+function codeViewHTML(code, lang, title) {
+  const l = CODE_LANGS[lang] ? lang : 'text';
+  const lines = String(code || '').split('\n').length;
+  return `<div class="ce ce-static"><div class="ce-bar"><span class="ce-tab">${hlEsc(title || 'main.' + CODE_EXT[l])}</span><span class="ce-lang">${l === 'text' ? th('Text simplu') : CODE_LANGS[l]}</span></div>
+    <div class="ce-main"><pre class="ce-gutter" aria-hidden="true">${gutterText(lines)}</pre><div class="ce-scroll"><pre class="ce-hl">${highlightCode(String(code || ''), l) || ' '}</pre></div></div></div>`;
+}
+// editor editabil; valoarea se pune ulterior din JS (ceSetValue) pentru a evita probleme de escapare
+function codeEditorHTML(attrs, lang, opts = {}) {
+  const l = CODE_LANGS[lang] ? lang : 'text';
+  return `<div class="ce" data-lang="${l}"><div class="ce-bar"><span class="ce-tab">${hlEsc(opts.title || 'main.' + CODE_EXT[l])}</span><span class="ce-lang">${l === 'text' ? th('Text simplu') : CODE_LANGS[l]}</span>${opts.reset ? `<button type="button" class="ce-reset" ${opts.reset}>${th('↺ Resetează codul')}</button>` : ''}</div>
+    <div class="ce-main"><pre class="ce-gutter" aria-hidden="true">1</pre><div class="ce-scroll"><div class="ce-inner"><pre class="ce-hl" aria-hidden="true"> </pre><textarea class="ce-ta" ${attrs} spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="${L('Editor de cod')}" data-ta="Editor de cod">\n${hlEsc(opts.value || '')}</textarea></div></div></div></div>`;
+}
+function ceSync(ta) {
+  const ce = ta.closest('.ce'); if (!ce) return;
+  const lang = ce.dataset.lang || 'text';
+  const v = ta.value;
+  ce.querySelector('.ce-hl').innerHTML = highlightCode(v, lang) + '\n';
+  const lines = v.split('\n').length;
+  ce.querySelector('.ce-gutter').textContent = gutterText(lines);
+  ta.style.height = Math.max(lines + 1, 6) * 22 + 16 + 'px';
+  ce.querySelector('.ce-inner').style.minHeight = ta.style.height;
+  QMLock.render(ta);
+}
+// liniile blocate de profesor în codul inițial
+QMLock.attach(ta => {
+  const c = qById(ta.dataset.q)?.content;
+  return c && c.locked_lines && c.locked_lines.length ? { starter: c.starter_code || '', idx: c.locked_lines } : null;
+});
+function ceSetValue(ta, value) { ta.value = value || ''; QMLock.reset(ta); ceSync(ta); }
+function ceSetLang(ce, lang) { // schimbă limbajul unui editor deja creat
+  const l = CODE_LANGS[lang] ? lang : 'text';
+  ce.dataset.lang = l;
+  ce.querySelector('.ce-lang').textContent = CODE_LANGS[l];
+  const tab = ce.querySelector('.ce-tab'); if (tab && /^main\./.test(tab.textContent)) tab.textContent = 'main.' + CODE_EXT[l];
+  const ta = ce.querySelector('.ce-ta'); if (ta) ceSync(ta);
+}
+function ceInsert(ta, text) {
+  ta.focus();
+  if (!document.execCommand || !document.execCommand('insertText', false, text)) ta.setRangeText(text, ta.selectionStart, ta.selectionEnd, 'end');
+  ceSync(ta);
+}
+// Tab = indentare, Shift+Tab = de-indentare, Enter = păstrează indentarea, Esc = părăsește editorul (accesibilitate)
+function ceKeydown(e) {
+  const ta = e.target;
+  if (!ta.classList || !ta.classList.contains('ce-ta')) return;
+  const v = ta.value, s = ta.selectionStart, en = ta.selectionEnd;
+  if (e.key === 'Escape') { ta.blur(); return; }
+  if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault();
+    const ls = v.lastIndexOf('\n', s - 1) + 1;
+    if (s !== en || e.shiftKey) { // indentare/de-indentare pe linii
+      let le = v.indexOf('\n', en); if (le < 0) le = v.length;
+      const block = v.slice(ls, le).split('\n');
+      const out = block.map(l => e.shiftKey ? l.replace(/^( {1,4}|\t)/, '') : '    ' + l).join('\n');
+      ta.setSelectionRange(ls, le);
+      ceInsert(ta, out);
+      ta.setSelectionRange(ls, ls + out.length);
+    } else ceInsert(ta, '    ');
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+    return;
+  }
+  if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+    e.preventDefault();
+    const ls = v.lastIndexOf('\n', s - 1) + 1;
+    const line = v.slice(ls, s);
+    let indent = (line.match(/^[ \t]*/) || [''])[0];
+    if (/[:{(\[]\s*$/.test(line)) indent += '    ';
+    ceInsert(ta, '\n' + indent);
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+}
+document.addEventListener('keydown', ceKeydown);
+document.addEventListener('input', e => { if (e.target.classList && e.target.classList.contains('ce-ta')) ceSync(e.target); });
+// editoarele apărute dinamic în pagină se inițializează singure (evidențiere + numere de linie)
+new MutationObserver(() => document.querySelectorAll('.ce-ta:not([data-ce])').forEach(ta => { ta.dataset.ce = '1'; ceSync(ta); }))
+  .observe(document.documentElement, { childList: true, subtree: true });
+document.addEventListener('focusout', e => { if (e.target.classList && e.target.classList.contains('ce-ta')) { const sc = e.target.closest('.ce-scroll'); if (sc) sc.scrollLeft = 0; } });
+
+
+// ===== STATE =====
+// cod aleator al acestui browser: reintrarea cu același nume de pe alt dispozitiv cere aprobarea profesorului
+const DEVICE = (() => {
+  const rnd = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), b => 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'[b & 63]).join('');
+  try {
+    let d = localStorage.getItem('qm_dev');
+    if (!/^[A-Za-z0-9_-]{16,64}$/.test(d || '')) { d = rnd(); localStorage.setItem('qm_dev', d); }
+    return d;
+  } catch { return rnd(); } // fără localStorage: valabil doar cât e deschisă pagina
+})();
+
+const state = {
+  flagged: new Set(), // întrebările marcate pentru revizuire
+  roster: null,       // lista de nume a grupei (sesiune cu grupă)
+  socket: null,
+  ssId: null,
+  studentName: null,
+  sessionCode: null,
+  questions: [],
+  answers: {},
+  checked: {},
+  settings: {},
+  timerInterval: null,
+  deadline: 0,
+  submitted: false,
+  testRunning: false,
+  replaced: false,
+  rejoinPending: false,
+  hasConnected: false,
+  totalQuestions: 0,
+  mode: 'all',
+  queue: [],
+  // anti-cheat
+  acInstalled: false,
+  away: false,
+  awayStart: 0,
+  leaves: 0,
+  ignoreBlur: false,
+  devtoolsOpen: false,
+  lastReport: {},
+  // autosave
+  saveTimer: null,
+  saveInterval: null
+};
+
+const isAnswered = a => !(a === undefined || a === null || a === '' ||
+  (Array.isArray(a) && !a.length) ||
+  (typeof a === 'object' && !Array.isArray(a) && !Object.keys(a).length));
+
+// ===== INIT =====
+function init() {
+  const urlCode = new URLSearchParams(window.location.search).get('code');
+  if (urlCode) document.getElementById('input-code').value = urlCode.replace(/\D/g, '').substring(0, 6);
+
+  state.socket = io();
+  setupSocketListeners();
+
+  // Reia sesiunea după reîncărcarea paginii (doar dacă linkul nu indică alt cod)
+  const savedId = localStorage.getItem('qm_ssId');
+  const savedName = localStorage.getItem('qm_name');
+  const savedCode = localStorage.getItem('qm_code');
+  if (savedId && savedName && (!urlCode || urlCode === savedCode)) {
+    state.studentName = savedName;
+    state.socket.emit('student_rejoin', { ssId: savedId, device: DEVICE }, (res) => {
+      if (res && res.ok) {
+        handleJoinResponse(res);
+      } else if (res && res.completed && res.result) { // predat cât pagina era închisă: își vede punctajul
+        state.ssId = savedId;
+        showCompleted(res, res.error);
+      } else {
+        clearSaved();
+        showView('join');
+        if (res && res.error) showError(res.error);
+      }
+    });
+  } else {
+    if (savedId && urlCode && urlCode !== savedCode) clearSaved();
+    showView('join');
+  }
+
+  document.getElementById('input-name').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('input-code').focus(); });
+  document.getElementById('input-code').addEventListener('keydown', e => { if (e.key === 'Enter') joinSession(); });
+  document.getElementById('input-code').addEventListener('input', e => {
+    e.target.value = e.target.value.replace(/\D/g, '').substring(0, 6);
+    checkCode();
+  });
+  if (urlCode) checkCode();
+
+  // Delegare evenimente pentru răspunsuri
+  const cont = document.getElementById('questions-container');
+  cont.addEventListener('change', onAnswerChange);
+  cont.addEventListener('input', onAnswerInput);
+  cont.addEventListener('click', onAnswerClick);
+  QMX.bind(cont, (qid, a) => { // cod cu liste, ordonare, Da/Nu, zone pe imagine
+    if (state.checked[qid] || state.submitted) return;
+    if (a === undefined) delete state.answers[qid]; else state.answers[qid] = a;
+    const q = qById(qid);
+    markCardAnswered(qid, !!q && QMX.complete(q.type, q.content, a));
+    updateProgress();
+    scheduleSave();
+  });
+}
+
+function clearSaved() {
+  ['qm_ssId', 'qm_name', 'qm_code'].forEach(k => localStorage.removeItem(k));
+}
+
+// ===== SOCKET LISTENERS =====
+function setupSocketListeners() {
+  const s = state.socket;
+
+  s.on('connect', () => {
+    document.getElementById('conn-banner').classList.add('hidden');
+    state.savedSnap = null; // după reconectare se retrimite totul
+    if (state.rejoinPending) { // cererea a căzut odată cu conexiunea
+      state.rejoinPending = false;
+      showView('join');
+      showError('Conexiunea s-a întrerupt. Apasă din nou „Intră în test”.');
+    }
+    if (state.hasConnected && state.ssId && !state.replaced) {
+      if (!state.submitted) rebind();
+      else if (state.resultShown) s.emit('result_sync', { ssId: state.ssId }, res => { if (res && res.ok) showResultsKeepScroll(res); }); // reconectat după predare: re-leagă și actualizează rezultatul
+    }
+    state.hasConnected = true;
+  });
+
+  s.on('disconnect', () => {
+    if (state.ssId && !state.submitted) document.getElementById('conn-banner').classList.remove('hidden');
+  });
+
+  s.on('session_started', (payload) => {
+    if (!state.ssId || state.submitted) return;
+    startTest(payload);
+  });
+
+  s.on('session_ended', ({ message }) => {
+    if (state.submitted || state.replaced) return;
+    stopTest();
+    clearSaved();
+    showEnded(message || 'Sesiunea s-a terminat.');
+  });
+
+  s.on('forced_submit', ({ reason, result }) => {
+    if (state.resultShown || state.replaced) return; // și dacă elevul tocmai apăsa „Trimite”
+    state.submitted = true;
+    stopTest();
+    clearSaved();
+    doneFx(() => showResults(result, FORCED_MSG[reason] || FORCED_MSG.violations));
+  });
+
+  // profesorul încheie sesiunea / elimină elevul: serverul cere răspunsurile de pe ecran, ca să nu se piardă nimic
+  s.on('flush_answers', cb => {
+    // și când elevul tocmai a apăsat „Trimite” (trimiterea lui poate ajunge după închiderea sesiunii)
+    if (typeof cb === 'function') cb(!state.resultShown && (state.testRunning || state.submitted) ? state.answers : null);
+  });
+
+  s.on('removed', ({ message } = {}) => { // scos de profesor înainte de pornirea testului
+    if (state.submitted) return;
+    stopTest();
+    clearSaved();
+    state.ssId = null;
+    showView('join');
+    showError(message || 'Profesorul te-a scos din sesiune.');
+  });
+
+  s.on('time_extended', ({ minutes, time_left } = {}) => { // profesorul a dat timp suplimentar
+    if (!state.testRunning || state.submitted) return;
+    if (time_left != null) setupTimer(time_left);
+    showWarn('Profesorul ți-a dat încă {0} minute.', minutes);
+  });
+
+  s.on('result_updated', res => { if (state.resultShown) showResultsKeepScroll(res); }); // profesorul a notat manual
+
+  s.on('rejoin_approved', res => {
+    if (!state.rejoinPending) return;
+    state.rejoinPending = false;
+    if (res && res.ok) handleJoinResponse(res); else { showView('join'); showError('Eroare de conexiune.'); }
+  });
+  s.on('rejoin_denied', ({ error } = {}) => {
+    if (!state.rejoinPending) return;
+    state.rejoinPending = false;
+    showView('join');
+    showError(error || 'Profesorul nu a permis reintrarea cu acest nume.');
+  });
+
+  s.on('session_replaced', ({ message }) => {
+    state.replaced = true;
+    stopTest();
+    showEnded(message || 'Testul a fost deschis în altă fereastră.');
+  });
+}
+
+// Re-leagă conexiunea după o pierdere de rețea (fără să resetezi testul)
+const FORCED_MSG = {
+  timeout: 'Timpul a expirat. Răspunsurile salvate au fost trimise automat.',
+  violations: 'Testul a fost predat automat: ai depășit numărul permis de ieșiri din fereastra testului.',
+  removed: 'Profesorul te-a scos din sesiune. Răspunsurile tale salvate au fost trimise.',
+  session_ended: 'Profesorul a încheiat sesiunea. Răspunsurile tale salvate au fost trimise automat.'
+};
+
+// iconița de lângă mesajul de predare automată și de lângă avertismente
+const NOTICE_IC = { [FORCED_MSG.timeout]: 'clock', [FORCED_MSG.violations]: 'ban', [FORCED_MSG.removed]: 'user-x', [FORCED_MSG.session_ended]: 'stop-circle' };
+const WARN_IC = { 'Profesorul ți-a dat încă {0} minute.': 'timer' };
+// text tradus cu iconiță în față: traducerea stă într-un <span> separat
+function setTI(el, icon, key, ...args) {
+  if (!el) return;
+  delete el.dataset.t; delete el.dataset.a;
+  if (!icon) { setT(el, key, ...args); return; }
+  el.innerHTML = `<svg class="ic" aria-hidden="true"><use href="#i-${icon}"/></svg> <span></span>`;
+  setT(el.lastElementChild, key, ...args);
+}
+
+// Testul e deja predat (de elev sau automat): arată punctajul în locul mesajului „s-a terminat”
+function showCompleted(res, fallbackMsg) {
+  const fx = (state.testRunning || state.submitted) ? doneFx : f => f(); // ALL DONE doar când testul tocmai s-a încheiat, nu la redeschiderea paginii
+  state.submitted = true;
+  stopTest(); clearSaved();
+  if (res && res.result && (res.result.ok || res.result.hidden)) { fx(() => showResults(res.result, FORCED_MSG[res.reason])); return; }
+  if (!state.ssId) { showEnded(fallbackMsg); return; }
+  state.socket.emit('result_sync', { ssId: state.ssId }, r => {
+    if (r && (r.ok || r.hidden)) fx(() => showResults(r, FORCED_MSG[res && res.reason]));
+    else showEnded(fallbackMsg);
+  });
+}
+
+function rebind(cb) {
+  state.socket.emit('student_rejoin', { ssId: state.ssId, device: DEVICE }, (res) => {
+    if (res && res.ok) {
+      if (res.session_status === 'active' && !state.testRunning) handleJoinResponse(res);
+      else if (res.time_left != null && state.testRunning) state.deadline = Date.now() + res.time_left * 1000;
+      if (state.testRunning) flushSave();
+      if (cb) cb(true);
+    } else if (res && res.completed) {
+      showCompleted(res, 'Ai trimis deja testul.');
+    } else {
+      stopTest(); clearSaved(); showEnded((res && res.error) || 'Sesiunea s-a terminat.');
+    }
+  });
+}
+
+// ===== JOIN =====
+// sesiune cu grupă: după cod, numele se alege dintr-o listă (fără greșeli de scriere)
+function useRoster(roster) {
+  const inp = document.getElementById('input-name'), sel = document.getElementById('input-name-list');
+  state.roster = Array.isArray(roster) && roster.length ? roster : null;
+  inp.classList.toggle('hidden', !!state.roster);
+  sel.classList.toggle('hidden', !state.roster);
+  if (state.roster) {
+    const keep = sel.value || inp.value.trim();
+    sel.innerHTML = `<option value="" data-t="— alege-ți numele —">${esc(L('— alege-ți numele —'))}</option>` + state.roster.map(n => `<option>${esc(n)}</option>`).join('');
+    if (state.roster.includes(keep)) sel.value = keep;
+  }
+}
+function checkCode() {
+  const code = document.getElementById('input-code').value.trim();
+  if (code.length !== 6) { if (state.roster) useRoster(null); return; }
+  state.socket.emit('session_info', { code }, res => { if (res && res.ok) useRoster(res.roster); });
+}
+
+function joinSession() {
+  const name = (state.roster ? document.getElementById('input-name-list').value : document.getElementById('input-name').value).trim();
+  const code = document.getElementById('input-code').value.trim();
+
+  if (!name) { showError('Introdu numele tău!'); return; }
+  if (code.length !== 6) { showError('Codul trebuie să aibă 6 cifre!'); return; }
+
+  const btn = document.getElementById('btn-join');
+  setT(btn, 'Se conectează...');
+  btn.disabled = true;
+  hideError();
+  state.studentName = name;
+
+  state.socket.emit('student_join', { code, name, device: DEVICE }, (res) => {
+    setT(btn, 'Intră în test →');
+    btn.disabled = false;
+    if (!res || res.error) { if (res && res.roster) useRoster(res.roster); showError((res && res.error) || 'Eroare de conexiune.'); return; }
+    if (res.pending) { showRejoinWait(res.student_name || name); return; } // numele e deja folosit de pe alt dispozitiv
+    // clicul de conectare este singurul moment în care browserul permite ecranul complet automat
+    if (res.require_fullscreen) tryEnterFullscreen();
+    handleJoinResponse(res);
+  });
+}
+
+// nume deja folosit de pe alt dispozitiv: elevul așteaptă „Permite” / „Refuză” de la profesor
+function showRejoinWait(name) {
+  state.rejoinPending = true;
+  state.studentName = name;
+  setTI(document.getElementById('rejoin-name'), 'lock', 'Așteaptă aprobarea profesorului, {0}', String(name));
+  showView('rejoin');
+}
+function cancelRejoin() {
+  if (!state.rejoinPending) return;
+  state.rejoinPending = false;
+  state.socket.emit('rejoin_cancel');
+  showView('join');
+}
+
+// Încearcă intrarea în ecran complet; întoarce true dacă a reușit
+function tryEnterFullscreen() {
+  const el = document.documentElement;
+  if (document.fullscreenElement) return Promise.resolve(true);
+  if (!el.requestFullscreen) return Promise.resolve(false);
+  return el.requestFullscreen().then(() => true).catch(() => false);
+}
+
+function handleJoinResponse(res) {
+  state.ssId = res.id;
+  state.studentName = res.student_name || state.studentName;
+  state.sessionCode = res.code || state.sessionCode;
+  localStorage.setItem('qm_ssId', state.ssId);
+  localStorage.setItem('qm_name', state.studentName || '');
+  localStorage.setItem('qm_code', state.sessionCode || '');
+
+  if (res.session_status === 'active') {
+    startTest(res);
+  } else if (res.session_status === 'waiting') {
+    setTI(document.getElementById('waiting-name'), 'hand', 'Salut, {0}!', String(state.studentName));
+    document.getElementById('waiting-code').textContent = state.sessionCode || '';
+    showView('waiting');
+  } else {
+    showView('join');
+    showError('Sesiunea nu este disponibilă.');
+  }
+}
+
+// ===== TEST =====
+function startTest(p) {
+  if (state.testRunning || state.submitted) return;
+  const questions = p.questions || [];
+  if (!questions.length) { showView('join'); showError('Testul nu are întrebări.'); return; }
+
+  state.testRunning = true;
+  state.questions = questions;
+  state.settings = p.settings || {};
+  state.answers = {};
+  state.checked = {};
+  state.totalQuestions = questions.length;
+  state.leaves = 0;
+
+  state.mode = state.settings.display_mode === 'all' ? 'all' : 'single';
+  renderTest(questions);
+  restoreAnswers(p.answers || {});
+  Object.entries(p.checked || {}).forEach(([id, fb]) => applyFeedback(id, fb));
+  initSlides(p.nav);
+  state.flagged = new Set(Array.isArray(p.nav?.flagged) ? p.nav.flagged : []);
+  paintFlags();
+  setupAnticheat();
+  setupTimer(p.time_left);
+
+  clearInterval(state.saveInterval);
+  state.saveInterval = setInterval(flushSave, 15000);
+
+  showView('test');
+  if (state.settings.require_fullscreen && !document.fullscreenElement) {
+    // intră automat (merge dacă elevul tocmai a dat click); altfel cere un click
+    tryEnterFullscreen().then(ok => { if (!ok) showFsOverlay(); });
+  }
+}
+
+function stopTest() {
+  state.testRunning = false;
+  clearInterval(state.timerInterval); state.timerInterval = null;
+  clearInterval(state.saveInterval); state.saveInterval = null;
+  clearTimeout(state.saveTimer);
+  document.getElementById('fs-overlay').classList.add('hidden');
+  if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+}
+
+// Cronometrul se bazează pe timpul rămas calculat de server
+function setupTimer(timeLeft) {
+  clearInterval(state.timerInterval);
+  const el = document.getElementById('timer-display');
+  if (state.settings.time_limit > 0 && timeLeft != null) {
+    state.deadline = Date.now() + timeLeft * 1000;
+    el.classList.remove('hidden');
+    tickTimer();
+    state.timerInterval = setInterval(tickTimer, 500);
+  } else {
+    el.classList.add('hidden');
+  }
+}
+
+function tickTimer() {
+  const left = Math.max(0, Math.ceil((state.deadline - Date.now()) / 1000));
+  const el = document.getElementById('timer-display');
+  el.lastElementChild.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+  el.classList.toggle('urgent', left <= 60);
+  if (left <= 0) {
+    clearInterval(state.timerInterval); state.timerInterval = null;
+    submitTest(true);
+  }
+}
+
+function renderTest(questions) {
+  setT(document.getElementById('test-header-title'), 'Test – {0} întrebări', questions.length);
+  const container = document.getElementById('questions-container');
+  container.innerHTML = '';
+  questions.forEach((q, i) => container.appendChild(buildQuestionCard(q, i + 1)));
+  QMI18n.apply(container);
+  updateProgress();
+}
+
+function buildQuestionCard(q, num) {
+  const card = document.createElement('div');
+  card.className = 'question-card';
+  card.id = `card-${q.id}`;
+  card.dataset.q = q.id;
+  const qa = esc(q.id);
+  let bodyHTML = '';
+
+  switch (q.type) {
+    case 'multiple_choice_single':
+      bodyHTML = `<div class="options-grid">${q.content.options.map((opt, oi) => `
+        <label class="option-label">
+          <input type="radio" name="mcq-${qa}" data-kind="radio" data-q="${qa}" data-opt="${esc(opt.id)}">
+          <span class="opt-letter">${String.fromCharCode(65 + oi)}</span>
+          <span class="option-text">${esc(opt.text)}</span>
+        </label>`).join('')}</div>`;
+      break;
+
+    case 'multiple_choice_multiple':
+      bodyHTML = `<div style="font-size:12px;color:var(--muted);margin-bottom:8px;font-style:italic">${th('Poți selecta mai multe răspunsuri')}</div>
+        <div class="options-grid">${q.content.options.map((opt, oi) => `
+          <label class="option-label">
+            <input type="checkbox" data-kind="check" data-q="${qa}" data-opt="${esc(opt.id)}">
+            <span class="opt-letter">${String.fromCharCode(65 + oi)}</span>
+            <span class="option-text">${esc(opt.text)}</span>
+          </label>`).join('')}</div>`;
+      break;
+
+    case 'true_false':
+      bodyHTML = `<div class="tf-buttons">
+          <button type="button" class="tf-btn" data-kind="tf" data-q="${qa}" data-val="true">${'<svg class="ic" aria-hidden="true"><use href="#i-check-circle"/></svg>'} ${th('Adevărat')}</button>
+          <button type="button" class="tf-btn" data-kind="tf" data-q="${qa}" data-val="false">${'<svg class="ic" aria-hidden="true"><use href="#i-x-circle"/></svg>'} ${th('Fals')}</button>
+        </div>`;
+      break;
+
+    case 'fill_blank':
+      bodyHTML = `<input type="text" class="fill-input" data-kind="text" data-q="${qa}" placeholder="${L('Scrie răspunsul tău...')}" data-tph="Scrie răspunsul tău..." autocomplete="off">`;
+      break;
+
+    case 'code_task':
+      bodyHTML = (q.content.run && q.content.setup_code
+          ? `<details class="run-setup" open><summary>${th('Tabelele disponibile')}</summary>${codeViewHTML(q.content.setup_code, 'sql', 'tabele.sql')}</details>` : '')
+        + codeEditorHTML(`data-kind="code" data-q="${qa}"`, q.content.language, { reset: `data-reset="${qa}"` })
+        + (q.content.run
+          ? `<div class="code-task-hint">${th('Scrie codul în editor, apoi apasă „Rulează codul” (sau Ctrl+Enter). Poți corecta și rula de câte ori vrei înainte de trimitere.')}${q.content.locked_lines?.length ? ' <svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg> ' + th('Liniile blocate nu pot fi modificate.') : ''}</div>
+             <div class="run-box"><button type="button" class="btn-run" data-run="${qa}">${'<svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>'} ${th('Rulează codul')}</button><div class="run-result" role="status" aria-live="polite"></div></div>`
+          : `<div class="code-task-hint">${th(q.content.auto
+            ? 'Scrie sau modifică codul direct în editor. Tab = indentare, Esc = ieși din editor. Codul tău se compară automat cu soluția profesorului; spațiile, indentarea și liniile goale în plus nu contează.'
+            : 'Scrie sau modifică codul direct în editor. Tab = indentare, Esc = ieși din editor. Codul tău este notat de profesor (nu se rulează automat).')}${q.content.locked_lines?.length ? ' <svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg> ' + th('Liniile blocate nu pot fi modificate.') : ''}</div>`);
+      break;
+
+    case 'open_question':
+      bodyHTML = `<textarea class="open-input" data-kind="text" data-q="${qa}" placeholder="${L('Scrie răspunsul tău detaliat...')}" data-tph="Scrie răspunsul tău detaliat..."></textarea>`;
+      break;
+
+    case 'matching': {
+      const lefts = q.content.lefts || [];
+      const rights = q.content.rights || [];
+      bodyHTML = `<div style="font-size:12px;color:var(--muted);margin-bottom:10px;font-style:italic">${th('Potrivește elementele din stânga cu cele din dreapta')}</div>
+        <table class="matching-table">
+          ${lefts.map(l => `
+            <tr>
+              <td><div class="match-left">${esc(l.text)}</div></td>
+              <td class="match-arrow">→</td>
+              <td style="width:50%">
+                <select class="match-select" data-kind="match" data-q="${qa}" data-left="${esc(l.id)}">
+                  <option value="" data-t="— Selectează —">— Selectează —</option>
+                  ${rights.map(r => `<option value="${esc(r.id)}">${esc(r.text)}</option>`).join('')}
+                </select>
+              </td>
+            </tr>`).join('')}
+        </table>`;
+      break;
+    }
+
+    default:
+      bodyHTML = QMX.has(q.type) ? QMX.inputHTML(q.type, q.content, q.id) : `<p style="color:var(--muted)">Tip de întrebare necunoscut</p>`;
+  }
+
+  card.innerHTML = `
+    <div class="question-num">
+      ${th('Întrebarea {0}', num)}
+      <span class="q-head-r"><span class="q-pts-badge">${th('{0} {0:pt}', q.points)}</span><button type="button" class="flag-btn" data-flag="${qa}" aria-pressed="false" title="${esc(L('Marchează întrebarea ca s-o revezi înainte de trimitere'))}" data-tt="Marchează întrebarea ca s-o revezi înainte de trimitere"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg> ${th('Revizuiește')}</button></span>
+    </div>
+    <div class="question-text">${QMRich.html(q.content)}</div>
+    ${qmImgsHTML(q.content)}
+    <div class="question-body">${bodyHTML}</div>
+    ${instantOn() && state.mode !== 'single' && q.type !== 'open_question' && (q.type !== 'code_task' || (q.content.auto && !q.content.run)) && q.type !== 'multiple_choice_single' && q.type !== 'true_false'
+      ? `<button type="button" class="btn-check" data-check="${qa}" disabled>${th('Verifică răspunsul')}</button>` : ''}
+    <div class="fb-banner" role="status" aria-live="polite"></div>`;
+  return card;
+}
+
+// ===== FEEDBACK INSTANT =====
+const instantOn = () => state.settings.instant_feedback !== false;
+const checkable = q => instantOn() && q && q.type !== 'open_question' && (q.type !== 'code_task' || (!!q.content.auto && !q.content.run));
+const qById = id => state.questions.find(q => q.id === id);
+function readyToCheck(q) {
+  const a = state.answers[q.id];
+  if (!isAnswered(a)) return false;
+  if (q.type === 'matching') return Object.keys(a).length === (q.content.lefts || []).length;
+  if (QMX.has(q.type)) return QMX.complete(q.type, q.content, a);
+  return true;
+}
+// în modul slide, butonul principal devine „Verifică" cât timp întrebarea e răspunsă dar neverificată
+const needsCheck = id => { const q = qById(id); return checkable(q) && !state.checked[id] && isAnswered(state.answers[id]); };
+
+function refreshCheckBtn(qid) {
+  const q = qById(qid), btn = document.querySelector(`.btn-check[data-check="${CSS.escape(qid)}"]`);
+  if (btn && q) btn.disabled = !!state.checked[qid] || !readyToCheck(q);
+}
+
+function checkAnswer(qid, onShown) {
+  const q = qById(qid);
+  if (!q || !checkable(q) || state.checked[qid] || state.submitted) return;
+  if (!readyToCheck(q)) return;
+  const card = document.getElementById(`card-${qid}`);
+  if (!card || card.dataset.checking) return;
+  if (!state.socket || !state.socket.connected) { showFbError(card, 'Nu ești conectat. Încearcă din nou în câteva secunde.'); return; }
+  card.dataset.checking = '1';
+  const btn = card.querySelector('.btn-check'); if (btn) btn.disabled = true;
+  state.socket.timeout(8000).emit('check_answer', { ssId: state.ssId, qId: qid, answer: state.answers[qid] }, (err, res) => {
+    delete card.dataset.checking;
+    if (err || !res) { showFbError(card, 'Verificarea nu a reușit. Încearcă din nou.'); refreshCheckBtn(qid); updateNextBtn(); return; }
+    if (res.fb) { // ok sau „deja verificată"
+      if (res.answer !== undefined) state.answers[qid] = res.answer;
+      applyFeedback(qid, res.fb);
+      FX.drop(card.querySelector('.fb-banner'));
+      if (res.fb.status === 'wrong') FX.shake(card); else FX.bounce(card);
+      if (onShown) onShown();
+      return;
+    }
+    showFbError(card, res.error || 'Verificarea nu a reușit.');
+    refreshCheckBtn(qid); updateNextBtn();
+  });
+}
+
+function showFbError(card, msg) {
+  const b = card.querySelector('.fb-banner');
+  if (!b) return;
+  b.className = 'fb-banner';
+  b.style.display = 'block'; b.style.background = 'var(--warning-light)'; b.style.color = '#92400E'; b.style.borderColor = 'var(--warning)';
+  setT(b, msg);
+  FX.shake(b);
+  setTimeout(() => {
+    if (card.classList.contains('fb-correct') || card.classList.contains('fb-wrong') || card.classList.contains('fb-partial')) return;
+    b.removeAttribute('style'); delete b.dataset.t; b.textContent = '';
+  }, 4000);
+}
+
+function applyFeedback(qid, fb) {
+  const q = qById(qid), card = document.getElementById(`card-${qid}`);
+  if (!q || !card) return;
+  state.checked[qid] = fb;
+  const marks = fb.marks || {};
+  const ca = fb.correct_answer; // doar dacă profesorul afișează rezultatele complete
+  card.classList.remove('fb-correct', 'fb-wrong', 'fb-partial');
+  card.classList.add('fb-' + fb.status);
+  card.classList.add('answered');
+  card.querySelectorAll('.option-label').forEach(l => {
+    const inp = l.querySelector('input'); if (!inp) return;
+    const id = inp.dataset.opt;
+    l.classList.remove('selected', 'mark-ok', 'mark-bad', 'mark-missed');
+    l.classList.add('locked'); inp.disabled = true;
+    if (marks[id]) l.classList.add(marks[id] === 'ok' ? 'mark-ok' : 'mark-bad');
+    else if (Array.isArray(ca) ? ca.includes(id) : ca === id) l.classList.add('mark-missed');
+  });
+  card.querySelectorAll('.tf-btn').forEach(b => {
+    const val = b.dataset.val; b.disabled = true;
+    b.className = 'tf-btn locked' + (marks[val] ? (marks[val] === 'ok' ? ' mark-ok' : ' mark-bad') : (ca !== undefined && String(ca) === val ? ' mark-missed' : ''));
+  });
+  card.querySelectorAll('select.match-select').forEach(sel => {
+    sel.disabled = true; sel.classList.remove('chosen');
+    const m = marks[sel.dataset.left]; if (m) sel.classList.add(m === 'ok' ? 'mark-ok' : 'mark-bad');
+  });
+  card.querySelectorAll('input.fill-input').forEach(inp => {
+    inp.disabled = true; inp.classList.add(fb.status === 'correct' ? 'mark-ok' : 'mark-bad');
+  });
+  card.querySelectorAll('.ce-ta').forEach(ta => { ta.readOnly = true; });
+  card.querySelectorAll('.qx').forEach(w => QMX.lock(w, marks, ca)); // cod cu liste, ordonare, Da/Nu, zone
+  card.querySelectorAll('.ce-reset').forEach(btn => { btn.style.display = 'none'; });
+  const pts = fb.points, max = fb.max;
+  let text, note = null;
+  if (fb.status === 'correct') text = ['✓ Corect! +{0} {0:pt}', pts];
+  else if (fb.status === 'wrong') text = ['✗ Greșit · 0 din {0} {0:pt}', max];
+  else text = ['Parțial · {0} din {1} puncte', pts, max];
+  if (ca !== undefined && fb.status !== 'correct') {
+    if (q.type === 'fill_blank') note = ['Răspuns corect: {0}', String(ca)];
+    else if (q.type === 'matching') {
+      const rights = Object.fromEntries((q.content.rights || []).map(r => [r.id, r.text]));
+      const lefts = Object.fromEntries((q.content.lefts || []).map(l => [l.id, l.text]));
+      note = ['Perechi corecte: {0}', Object.entries(ca).map(([l, r]) => `${lefts[l]} → ${rights[r]}`).join('; ')];
+    }
+  }
+  if (q.type === 'code_task' && fb.status !== 'correct' && !note) note = ['Codul tău nu coincide cu soluția profesorului.'];
+  const b = card.querySelector('.fb-banner');
+  if (b) {
+    b.removeAttribute('style'); delete b.dataset.t; b.textContent = '';
+    const t = document.createElement('div'); setTI(t, fb.status === 'partial' ? 'half' : null, ...text); b.appendChild(t);
+    if (note) { const n = document.createElement('div'); n.className = 'fb-note'; setT(n, ...note); b.appendChild(n); }
+    if (q.type === 'code_task' && ca && fb.status !== 'correct') { // soluția de referință a profesorului
+      const w = document.createElement('div'); w.style.cssText = 'margin-top:10px;font-weight:400;color:var(--text)';
+      w.innerHTML = `<div class="rq-lbl" style="margin-bottom:4px">${th('Soluția profesorului')}</div>` + codeViewHTML(String(ca), q.content.language || 'python', 'solutie');
+      b.appendChild(w);
+    }
+  }
+  refreshCheckBtn(qid);
+  updateProgress();
+  if (state.mode === 'single' && state.queue[0] === qid) {
+    updateNextBtn();
+    document.getElementById('btn-skip').disabled = true;
+  }
+}
+
+// ===== RULAREA CODULUI =====
+function runCode(qid) {
+  const card = document.getElementById(`card-${qid}`);
+  const ta = card?.querySelector('.ce-ta'), btn = card?.querySelector('.btn-run'), box = card?.querySelector('.run-result');
+  if (!ta || !btn || btn.disabled || state.submitted) return;
+  if (!state.socket || !state.socket.connected) { QMRun.render(box, { error: 'Nu ești conectat. Încearcă din nou în câteva secunde.' }); return; }
+  const code = ta.value;
+  btn.disabled = true; btn.innerHTML = '<svg class="ic spin" aria-hidden="true"><use href="#i-loader"/></svg> ' + th('Se rulează...');
+  flushSave();
+  state.socket.timeout(90000).emit('run_code', { ssId: state.ssId, qId: qid, code }, (err, res) => {
+    btn.disabled = false; btn.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-play"/></svg> ' + th('Rulează codul');
+    QMRun.render(box, err || !res ? { error: 'Rularea nu a reușit. Încearcă din nou.' } : res);
+    if (ta.value !== code) box.classList.add('stale');
+  });
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target.classList?.contains('ce-ta')) { e.preventDefault(); runCode(e.target.dataset.q); }
+});
+
+// ===== ANSWER HANDLERS (delegate) =====
+function onAnswerChange(e) {
+  const t = e.target, qid = t.dataset && t.dataset.q;
+  if (!qid || state.checked[qid]) return;
+  if (t.dataset.kind === 'radio') {
+    document.querySelectorAll(`input[name="${CSS.escape('mcq-' + qid)}"]`).forEach(inp => inp.closest('.option-label')?.classList.remove('selected'));
+    t.closest('.option-label')?.classList.add('selected');
+    setAnswer(qid, t.dataset.opt);
+    if (instantOn() && state.mode !== 'single') checkAnswer(qid);
+  } else if (t.dataset.kind === 'check') {
+    toggleMulti(qid, t.dataset.opt, t.checked);
+    t.closest('.option-label')?.classList.toggle('selected', t.checked);
+  } else if (t.dataset.kind === 'match') {
+    setMatch(qid, t.dataset.left, t.value);
+    t.classList.toggle('chosen', !!t.value);
+  }
+}
+
+function onAnswerInput(e) {
+  const t = e.target;
+  if (t.dataset && state.checked[t.dataset.q]) return;
+  if (t.dataset && t.dataset.kind === 'text') setAnswer(t.dataset.q, t.value, 'text');
+  else if (t.dataset && t.dataset.kind === 'code') {
+    document.getElementById(`card-${t.dataset.q}`)?.querySelector('.run-result')?.classList.add('stale'); // rezultatul e pentru codul vechi
+    const q = qById(t.dataset.q), same = t.value.trim() === String(q?.content?.starter_code || '').trim();
+    if (same || !t.value.trim()) { delete state.answers[t.dataset.q]; markCardAnswered(t.dataset.q, false); updateProgress(); scheduleSave(); }
+    else setAnswer(t.dataset.q, t.value, 'code');
+  }
+}
+
+function onAnswerClick(e) {
+  const rst = e.target.closest && e.target.closest('.ce-reset');
+  if (rst) {
+    const ta = document.querySelector(`.ce-ta[data-q="${CSS.escape(rst.dataset.reset)}"]`);
+    if (ta && confirm(L('Resetezi codul la varianta inițială? Modificările tale din această întrebare se pierd.'))) {
+      ceSetValue(ta, qById(rst.dataset.reset)?.content?.starter_code || '');
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    return;
+  }
+  const run = e.target.closest && e.target.closest('.btn-run');
+  if (run) { runCode(run.dataset.run); return; }
+  const flag = e.target.closest && e.target.closest('.flag-btn');
+  if (flag) { toggleFlag(flag.dataset.flag); return; }
+  const chk = e.target.closest && e.target.closest('.btn-check');
+  if (chk) { checkAnswer(chk.dataset.check); return; }
+  const btn = e.target.closest && e.target.closest('.tf-btn');
+  if (btn && !state.checked[btn.dataset.q]) {
+    setTF(btn.dataset.q, btn.dataset.val === 'true');
+    if (instantOn() && state.mode !== 'single') checkAnswer(btn.dataset.q);
+  }
+}
+
+// ===== REVIZUIRE (ca la Certiport): marcaje + ecran înainte de trimitere =====
+function paintFlags() {
+  document.querySelectorAll('.flag-btn').forEach(b => {
+    const on = state.flagged.has(b.dataset.flag);
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+    b.closest('.question-card')?.classList.toggle('flagged', on);
+  });
+}
+function toggleFlag(qid) {
+  if (state.submitted || !qid) return;
+  if (state.flagged.has(qid)) state.flagged.delete(qid); else state.flagged.add(qid);
+  paintFlags();
+  scheduleSave();
+}
+function openReview() {
+  const qs = state.questions, ans = qs.filter(q => isAnswered(state.answers[q.id])).length;
+  const box = document.getElementById('review-overlay');
+  box.innerHTML = `<div class="rv-box" role="dialog" aria-modal="true">
+    <h2>${th('Revizuire înainte de trimitere')}</h2>
+    <div style="font-size:13px;color:var(--muted)">${th('Apasă pe o întrebare ca să revii la ea.')}</div>
+    <div class="rv-sum"><span>✓ ${th('{0} cu răspuns', ans)}</span><span>○ ${th('{0} fără răspuns', qs.length - ans)}</span><span><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg> ${th('{0} marcate', state.flagged.size)}</span></div>
+    <div class="rv-grid">${qs.map((q, i) => `<button type="button" class="rv-tile ${isAnswered(state.answers[q.id]) ? 'ans' : 'none'}${state.flagged.has(q.id) ? ' flag' : ''}" data-go="${esc(q.id)}">${i + 1}</button>`).join('')}</div>
+    <div class="rv-legend">${th('Verde = cu răspuns · punctat = fără răspuns ·')} <svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg> ${th('= marcată pentru revizuire')}</div>
+    <div class="rv-actions">${ans < qs.length ? `<button type="button" data-rv="back">${th('← Înapoi la test')}</button>` : ''}<button type="button" class="rv-send" data-rv="send">${th('✓ Trimite testul')}</button></div></div>`; // totul răspuns: doar „Trimite” (pătratele duc înapoi la orice întrebare)
+  box.classList.remove('hidden');
+  FX.fade(box); FX.zoom(box.firstElementChild);
+  box.querySelector('.rv-send').focus();
+}
+function closeReview() { document.getElementById('review-overlay').classList.add('hidden'); }
+function jumpTo(qid) { // revine la o întrebare (și în modul „o întrebare pe ecran”)
+  closeReview();
+  if (state.mode === 'single') {
+    state.queue = [qid, ...state.queue.filter(x => x !== qid)];
+    state.intro = true;
+    scheduleSave();
+    fxDir = -1;
+    showSlide();
+  }
+  const card = document.getElementById(`card-${qid}`);
+  if (card) { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); card.classList.remove('rv-flash'); void card.offsetWidth; card.classList.add('rv-flash'); }
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest && e.target.closest('#review-overlay [data-go], #review-overlay [data-rv]');
+  if (!t) return;
+  if (t.dataset.go) jumpTo(t.dataset.go);
+  else if (t.dataset.rv === 'back') closeReview();
+  else { closeReview(); submitTest(false, false, true); }
+});
+
+function setAnswer(qid, value, type) {
+  if (type === 'text' && !value.trim()) delete state.answers[qid];
+  else state.answers[qid] = value;
+  markCardAnswered(qid, isAnswered(state.answers[qid]));
+  updateProgress();
+  scheduleSave();
+}
+
+function paintTF(qid, value) {
+  const card = document.getElementById(`card-${qid}`);
+  card?.querySelectorAll('.tf-btn').forEach(b => {
+    const v = b.dataset.val === 'true';
+    b.className = 'tf-btn' + (v === value ? (v ? ' selected-true' : ' selected-false') : '');
+  });
+}
+
+function setTF(qid, value) {
+  state.answers[qid] = value;
+  paintTF(qid, value);
+  markCardAnswered(qid, true);
+  updateProgress();
+  scheduleSave();
+}
+
+function toggleMulti(qid, optId, checked) {
+  const cur = Array.isArray(state.answers[qid]) ? state.answers[qid] : [];
+  state.answers[qid] = checked ? [...new Set([...cur, optId])] : cur.filter(id => id !== optId);
+  markCardAnswered(qid, state.answers[qid].length > 0);
+  updateProgress();
+  scheduleSave();
+}
+
+function setMatch(qid, leftId, rightId) {
+  const cur = { ...(state.answers[qid] || {}) };
+  if (rightId) cur[leftId] = rightId; else delete cur[leftId];
+  state.answers[qid] = cur;
+  const q = state.questions.find(q => q.id === qid);
+  markCardAnswered(qid, Object.keys(cur).length === (q?.content?.lefts?.length || 0));
+  updateProgress();
+  scheduleSave();
+}
+
+function markCardAnswered(qid, answered) {
+  document.getElementById(`card-${qid}`)?.classList.toggle('answered', !!answered);
+  refreshCheckBtn(qid);
+  if (state.mode === 'single' && state.queue[0] === qid) updateNextBtn();
+}
+
+// ===== MOD "O ÎNTREBARE PE SLIDE" =====
+function initSlides(nav) {
+  const view = document.getElementById('view-test');
+  const single = state.mode === 'single';
+  view.classList.toggle('single-mode', single);
+  document.getElementById('slide-bar').classList.toggle('hidden', !single);
+  document.getElementById('btn-finish-top').classList.toggle('hidden', !single);
+  document.getElementById('btn-submit').disabled = false;
+  if (!single) {
+    state.queue = [];
+    document.querySelectorAll('#questions-container .question-card').forEach(c => c.classList.remove('hidden'));
+    return;
+  }
+  const all = state.questions.map(q => q.id);
+  let queue = all.slice();
+  let skipped = [];
+  let intro = false;
+  if (nav && Array.isArray(nav.queue)) {
+    queue = nav.queue.filter(id => all.includes(id)); // întrebările deja parcurse nu mai apar (coadă goală = totul terminat)
+    if (Array.isArray(nav.skipped)) skipped = nav.skipped.filter(id => queue.includes(id));
+    intro = !!nav.intro;
+  }
+  // invariant: întrebările neparcurse vin înaintea celor sărite
+  queue = queue.filter(id => !skipped.includes(id)).concat(queue.filter(id => skipped.includes(id)));
+  state.queue = queue;
+  state.skipped = skipped;
+  state.intro = intro;
+  showSlide();
+}
+
+function setPanels(which) { // 'slide' | 'intro' | 'done'
+  document.getElementById('questions-container').classList.toggle('hidden', which !== 'slide');
+  document.getElementById('slide-intro').classList.toggle('hidden', which !== 'intro');
+  document.getElementById('slide-done').classList.toggle('hidden', which !== 'done');
+  document.getElementById('slide-bar').classList.toggle('hidden', which !== 'slide' || state.mode !== 'single');
+}
+
+function updateSkipCount() {
+  const n = state.mode === 'single' ? state.skipped.length : 0;
+  const c = document.getElementById('skip-count');
+  c.textContent = n;
+  c.classList.toggle('hidden', n === 0);
+  if (!n) document.getElementById('skip-banner').classList.add('hidden');
+}
+let skipBannerTimer;
+function flashSkipBanner() { // mesajul apare doar 2 secunde după ce elevul sare o întrebare
+  const b = document.getElementById('skip-banner');
+  setT(b, '{0} {0:skipped}', state.skipped.length);
+  if (b.classList.contains('hidden')) { b.classList.remove('hidden'); FX.drop(b); }
+  clearTimeout(skipBannerTimer);
+  skipBannerTimer = setTimeout(() => b.classList.add('hidden'), 2000);
+}
+
+function startSkippedPhase() {
+  state.intro = true;
+  scheduleSave();
+  showSlide();
+}
+
+let fxSlideId = null, fxDir = 1; // ultima întrebare afișată; direcția: 1 = înainte, -1 = înapoi
+function showSlide() {
+  if (state.mode !== 'single') return;
+  const dir = fxDir; fxDir = 1;
+  updateSkipCount();
+  window.scrollTo(0, 0);
+  if (!state.queue.length) { setPanels('done'); if (fxSlideId !== 'done') FX.zoom(document.getElementById('slide-done')); fxSlideId = 'done'; return; }
+  const id = state.queue[0];
+  if (state.skipped.includes(id) && !state.intro) { // s-au terminat cele neparcurse → ecran intermediar
+    document.getElementById('intro-count').textContent = state.skipped.length;
+    setT(document.getElementById('intro-text'), 'Ai sărit peste {0} întrebări. Ele sunt așezate la final – răspunde-le acum.', state.skipped.length);
+    setPanels('intro');
+    if (fxSlideId !== 'intro') FX.zoom(document.getElementById('slide-intro'));
+    fxSlideId = 'intro';
+    return;
+  }
+  setPanels('slide');
+  document.querySelectorAll('#questions-container .question-card').forEach(c => c.classList.toggle('hidden', c.dataset.q !== id));
+  const pos = state.questions.findIndex(q => q.id === id) + 1;
+  setT(document.getElementById('slide-count'), 'Întrebarea {0} din {1}', pos, state.questions.length);
+  if (fxSlideId !== id) { // întrebarea nouă intră din dreapta (înainte) sau din stânga (înapoi)
+    FX.slide(document.getElementById(`card-${id}`), dir);
+    if (fxSlideId) FX.nudge(document.getElementById('slide-count'));
+    fxSlideId = id;
+  }
+  document.getElementById('btn-skip').disabled = state.queue.length <= 1 || !!state.checked[id];
+  updateNextBtn();
+}
+
+function updateNextBtn() {
+  const id = state.queue[0];
+  const btn = document.getElementById('btn-next');
+  btn.disabled = state.submitted || !id || !isAnswered(state.answers[id]) || state.holdId === id;
+  setT(btn, state.queue.length === 1 ? 'Gata ✓' : 'Următoarea →');
+}
+
+// după verificare, rezultatul (corect / greșit / parțial) rămâne vizibil FB_HOLD_MS, apoi se trece automat la următoarea
+const FB_HOLD_MS = 1300;
+function holdThenAdvance(id) {
+  state.holdId = id;
+  updateNextBtn();
+  document.getElementById('btn-skip').disabled = true;
+  setTimeout(() => {
+    if (state.holdId === id) state.holdId = null;
+    if (state.queue[0] === id && !state.submitted) nextQuestion(); // dacă între timp s-a trecut deja mai departe, nu face nimic
+  }, FB_HOLD_MS);
+}
+
+function nextQuestion() {
+  if (state.submitted || !state.queue.length || state.holdId === state.queue[0]) return; // cât se arată rezultatul, nu se poate trece mai departe
+  const id = state.queue[0];
+  if (!isAnswered(state.answers[id])) return;
+  if (needsCheck(id)) { // întâi se verifică, apoi se trece mai departe
+    if (!readyToCheck(qById(id))) showFbError(document.getElementById(`card-${id}`), qById(id)?.type === 'matching' ? 'Potrivește toate perechile, apoi verifică.' : 'Completează tot răspunsul, apoi verifică.');
+    else checkAnswer(id, () => holdThenAdvance(id));
+    return;
+  }
+  state.queue.shift();
+  state.skipped = state.skipped.filter(x => x !== id); // a primit răspuns → nu mai e „sărită"
+  flushSave(); // ultima întrebare → ecranul „All done" trebuie să supraviețuiască unui refresh
+  showSlide();
+}
+
+function skipQuestion() {
+  if (state.submitted || state.queue.length <= 1 || state.checked[state.queue[0]]) return;
+  const id = state.queue.shift();
+  state.queue.push(id); // revine la sfârșit
+  if (!state.skipped.includes(id)) state.skipped.push(id);
+  scheduleSave();
+  showSlide();
+  flashSkipBanner();
+}
+
+// Reface răspunsurile salvate pe server (după reîncărcare / reconectare)
+function restoreAnswers(saved) {
+  document.querySelectorAll('.ce-ta').forEach(ta => ceSetValue(ta, qById(ta.dataset.q)?.content?.starter_code || '')); // cod inițial al profesorului
+  state.questions.forEach(q => {
+    const a = saved[q.id];
+    if (!isAnswered(a)) return;
+    const card = document.getElementById(`card-${q.id}`);
+    if (!card) return;
+    state.answers[q.id] = a;
+    switch (q.type) {
+      case 'multiple_choice_single':
+        card.querySelectorAll('input[type=radio]').forEach(inp => {
+          const on = inp.dataset.opt === a; inp.checked = on;
+          inp.closest('.option-label')?.classList.toggle('selected', on);
+        });
+        break;
+      case 'multiple_choice_multiple':
+        card.querySelectorAll('input[type=checkbox]').forEach(inp => {
+          const on = Array.isArray(a) && a.includes(inp.dataset.opt); inp.checked = on;
+          inp.closest('.option-label')?.classList.toggle('selected', on);
+        });
+        break;
+      case 'true_false': paintTF(q.id, a); break;
+      case 'fill_blank':
+      case 'open_question': {
+        const el = card.querySelector('[data-kind=text]'); if (el) el.value = String(a);
+        break;
+      }
+      case 'code_task': { const ta = card.querySelector('.ce-ta'); if (ta) ceSetValue(ta, String(a)); break; }
+      case 'matching':
+        card.querySelectorAll('select.match-select').forEach(sel => {
+          if (a[sel.dataset.left]) { sel.value = a[sel.dataset.left]; sel.classList.add('chosen'); }
+        });
+        break;
+      default: { const w = card.querySelector('.qx'); if (w) QMX.setAnswer(w, a); }
+    }
+    markCardAnswered(q.id, q.type === 'matching' ? Object.keys(a).length === (q.content.lefts || []).length : QMX.has(q.type) ? QMX.complete(q.type, q.content, a) : true);
+  });
+  updateProgress();
+}
+
+// ===== AUTOSAVE =====
+function scheduleSave() {
+  clearTimeout(state.saveTimer);
+  state.saveTimer = setTimeout(flushSave, 1200);
+}
+function flushSave() {
+  if (!state.testRunning || state.submitted || !state.ssId) return;
+  const flagged = [...state.flagged];
+  const data = { ssId: state.ssId, answers: state.answers, nav: state.mode === 'single' ? { queue: state.queue, skipped: state.skipped, intro: state.intro, flagged } : { flagged } };
+  const snap = JSON.stringify(data);
+  if (snap === state.savedSnap) return; // nimic nou de salvat
+  state.socket.emit('save_answers', data, res => { if (res?.ok) state.savedSnap = snap; });
+}
+window.addEventListener('pagehide', flushSave);
+
+function updateProgress() {
+  const total = state.questions.length;
+  const answered = state.questions.filter(q => isAnswered(state.answers[q.id])).length;
+  document.getElementById('progress-bar').style.width = `${total ? (answered / total) * 100 : 0}%`;
+  setT(document.getElementById('progress-text'), '{0}/{1} răspunsuri', answered, total);
+  const info = document.getElementById('submit-info');
+  if (answered < total) setT(info, 'Mai ai {0} {0:left}', total - answered);
+  else setT(info, '✓ Toate întrebările au răspuns!');
+}
+
+// ===== SUBMIT =====
+function submitTest(autoSubmit = false, forceConfirm = false, reviewed = false) {
+  if (state.submitted || !state.testRunning) return;
+  // ecranul de revizuire ține loc de confirmare; nu apare când n-are ce arăta: totul e răspuns, nimic marcat
+  // și fiecare răspuns e deja blocat de feedbackul instant (nimic nu se mai poate schimba)
+  const locked = instantOn() && !state.flagged.size && state.questions.every(q => state.checked[q.id] && isAnswered(state.answers[q.id]));
+  if (!autoSubmit && !reviewed) { if (locked && !forceConfirm) reviewed = true; else { openReview(); return; } }
+
+  const unanswered = state.questions.filter(q => !isAnswered(state.answers[q.id])).length;
+  if (!autoSubmit && !reviewed && (unanswered > 0 || forceConfirm)) {
+    state.ignoreBlur = true;
+    const msg = unanswered > 0
+      ? L('Mai ai {0} {0:left}. Trimiți testul?', unanswered)
+      : L('Ai răspuns la toate întrebările. Trimiți testul?');
+    const ok = confirm(msg);
+    setTimeout(() => { state.ignoreBlur = false; }, 500);
+    if (!ok) return;
+  }
+
+  state.submitted = true;
+  setSlideButtons(true);
+  const btn = document.getElementById('btn-submit');
+  setT(btn, 'Se trimite...');
+  btn.disabled = true;
+  clearInterval(state.timerInterval); state.timerInterval = null;
+  clearTimeout(state.saveTimer);
+  doSubmit(autoSubmit, false);
+}
+
+function setSlideButtons(disabled) {
+  ['btn-skip', 'btn-next', 'btn-finish-top', 'btn-done-submit'].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = disabled; });
+}
+
+function doSubmit(auto, retried) {
+  const btn = document.getElementById('btn-submit');
+  state.socket.emit('submit_answers', { ssId: state.ssId, answers: state.answers }, (res) => {
+    if (res && res.code === 'NOT_BOUND' && !retried) { rebind(() => doSubmit(auto, true)); return; }
+
+    if (!res || res.error) {
+      const msg = (res && res.error) || 'Eroare de conexiune.';
+      if (/terminat|deja trimis/i.test(msg)) { // predat între timp (sesiune încheiată / eliminat): punctajul vine separat
+        if (!state.resultShown) showCompleted(null, msg);
+        return;
+      }
+      if (auto) { setTimeout(() => doSubmit(true, false), 3000); return; } // reîncearcă până reușește
+      alert(L('Eroare: {0}', L(msg)));
+      state.submitted = false;
+      setSlideButtons(false);
+      if (state.mode === 'single') updateNextBtn();
+      setT(btn, '✓ Trimite Testul');
+      btn.disabled = false;
+      if (state.settings.time_limit > 0) setupTimer(Math.max(0, Math.ceil((state.deadline - Date.now()) / 1000)));
+      return;
+    }
+
+    stopTest();
+    clearSaved();
+    doneFx(() => showResults(res));
+  });
+}
+
+// ===== ANTI-CHEAT =====
+function setupAnticheat() {
+  if (state.acInstalled) return;
+  state.acInstalled = true;
+  const active = () => state.testRunning && !state.submitted && !!state.ssId;
+
+  // reîncărcarea/închiderea paginii nu este "ieșire din fereastră" (se înregistrează separat ca reconectare)
+  window.addEventListener('beforeunload', () => { state.unloading = true; });
+  window.addEventListener('pagehide', () => { state.unloading = true; });
+
+  const leave = (via) => {
+    if (!active() || state.away || state.ignoreBlur || state.unloading) return;
+    state.away = true; state.awayStart = Date.now(); state.leaves++;
+    reportEvent('left', via);
+  };
+  const back = () => {
+    if (!state.away) return;
+    state.away = false;
+    if (!active()) return;
+    const secs = Math.round((Date.now() - state.awayStart) / 1000);
+    reportEvent('returned', `Absent ${secs} secunde`);
+    const max = state.settings.max_violations;
+    if (max) showWarn('Ieșirea din fereastra testului a fost înregistrată ({0} din {1} permise). Profesorul poate vedea aceste evenimente.', state.leaves, max);
+    else showWarn('Ieșirea din fereastra testului a fost înregistrată ({0}). Profesorul poate vedea aceste evenimente.', state.leaves);
+  };
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) leave('Tab ascuns sau fereastră minimizată');
+    else if (document.hasFocus()) back();
+  });
+  window.addEventListener('blur', () => leave('Fereastra a pierdut focusul (alt-tab / altă aplicație)'));
+  window.addEventListener('focus', () => { if (!document.hidden) back(); });
+
+  document.addEventListener('contextmenu', e => {
+    if (!active()) return;
+    const block = !!state.settings.disable_right_click;
+    if (block) e.preventDefault();
+    reportEvent('contextmenu', block ? 'Blocat' : 'Permis');
+  });
+
+  ['copy', 'cut', 'paste'].forEach(type => {
+    document.addEventListener(type, e => {
+      if (!active()) return;
+      const block = !!state.settings.disable_copy_paste;
+      if (block) e.preventDefault();
+      reportEvent(type, block ? 'Blocat' : 'Permis');
+    });
+  });
+
+  document.addEventListener('keydown', e => {
+    if (!active()) return;
+    const k = (e.key || '').toLowerCase();
+    const ctrl = e.ctrlKey || e.metaKey;
+    if (k === 'f12' || (ctrl && e.shiftKey && ['i', 'j', 'c', 'k'].includes(k)) || (ctrl && !e.shiftKey && !e.altKey && k === 'u') ||
+        (e.metaKey && e.altKey && ['i', 'j', 'c', 'u'].includes(k))) {
+      e.preventDefault();
+      reportEvent('devtools_key', `Tastă: ${e.key}${ctrl ? ' (cu Ctrl/Cmd)' : ''}`);
+    } else if (ctrl && k === 'p') {
+      e.preventDefault(); reportEvent('print', 'Ctrl+P');
+    } else if (ctrl && k === 's') {
+      e.preventDefault(); reportEvent('devtools_key', 'Ctrl+S (salvare pagină)');
+    }
+  });
+  document.addEventListener('keyup', e => { if (active() && e.key === 'PrintScreen') reportEvent('screenshot', 'Tasta Print Screen'); });
+  window.addEventListener('beforeprint', () => { if (active()) reportEvent('print', 'Tipărire'); });
+
+  // euristic: panou DevTools deschis lipit de fereastră
+  setInterval(() => {
+    if (!active()) return;
+    const open = (window.outerWidth - window.innerWidth > 200) || (window.outerHeight - window.innerHeight > 260);
+    if (open && !state.devtoolsOpen) { state.devtoolsOpen = true; reportEvent('devtools_open', 'Dimensiunea ferestrei sugerează un panou DevTools (euristic)'); }
+    else if (!open) state.devtoolsOpen = false;
+  }, 2000);
+
+  document.addEventListener('fullscreenchange', () => {
+    if (document.fullscreenElement) { document.getElementById('fs-overlay').classList.add('hidden'); return; }
+    if (!active() || !state.settings.require_fullscreen || state.ignoreBlur) return;
+    reportEvent('fullscreen_exit', 'A ieșit din ecran complet');
+    showFsOverlay();
+  });
+}
+
+function reportEvent(code, detail) {
+  if (!state.ssId || !state.socket) return;
+  const now = Date.now();
+  const key = code + '|' + detail;
+  if (state.lastReport[key] && now - state.lastReport[key] < 800) return; // evită inundarea cu același eveniment
+  state.lastReport[key] = now;
+  state.socket.emit('anticheat_event', { ssId: state.ssId, code, detail });
+}
+
+let warnTimeout;
+function showWarn(key, ...args) {
+  const el = document.getElementById('warn-banner');
+  setTI(el, WARN_IC[key] || 'alert', key, ...args);
+  el.classList.remove('hidden');
+  clearTimeout(warnTimeout);
+  warnTimeout = setTimeout(() => el.classList.add('hidden'), 8000);
+}
+
+function showFsOverlay() {
+  if (!document.documentElement.requestFullscreen) return; // ex. iPhone: nu e disponibil
+  document.getElementById('fs-overlay').classList.remove('hidden');
+}
+function enterFullscreen() {
+  document.documentElement.requestFullscreen()
+    .then(() => document.getElementById('fs-overlay').classList.add('hidden'))
+    .catch(() => showWarn('Nu s-a putut activa ecranul complet.'));
+}
+
+// ===== ALL DONE: ecran scurt (≈2 s, atinge ca să sari) peste rezultatul deja pregătit dedesubt =====
+let doneFxTimer = null;
+function doneFx(render) {
+  const el = document.getElementById('done-fx');
+  if (el) FX.holdUntil = performance.now() + (matchMedia('(prefers-reduced-motion: reduce)').matches ? 1100 : 2000);
+  render();
+  if (!el) return;
+  clearTimeout(doneFxTimer);
+  QMI18n.apply(el);
+  el.classList.remove('hidden', 'out', 'play');
+  void el.offsetWidth; // repornește animația
+  el.classList.add('play');
+  const close = () => {
+    clearTimeout(doneFxTimer); el.onclick = null;
+    FX.holdUntil = 0; // atingere = scorul pornește imediat
+    el.classList.add('out');
+    doneFxTimer = setTimeout(() => el.classList.add('hidden'), 350);
+  };
+  el.onclick = close;
+  doneFxTimer = setTimeout(close, matchMedia('(prefers-reduced-motion: reduce)').matches ? 1100 : 2000);
+}
+
+// ===== RESULTS =====
+function showResultsKeepScroll(data) { const y = window.scrollY; showResults(data); window.scrollTo(0, y); }
+function showResults(data, notice) {
+  state.resultShown = true;
+  if (notice !== undefined) state.notice = notice; // mesajul inițial (ex. „Timpul a expirat”) rămâne și la actualizări
+  notice = state.notice;
+  if (data.teacher_graded && !notice) notice = 'Profesorul a evaluat răspunsurile tale.';
+  const circle = document.getElementById('score-circle');
+  const body = document.getElementById('results-body');
+
+  if (data.hidden) {
+    circle._fx = null; circle.textContent = '✓';
+    circle.className = 'score-circle pass';
+    setT(document.getElementById('results-title'), 'Test trimis!');
+    setTI(document.getElementById('results-subtitle'), notice ? NOTICE_IC[notice] : null, notice || 'Răspunsurile tale au fost înregistrate.');
+    document.getElementById('results-detail').textContent = '';
+    body.innerHTML = `<p style="text-align:center;color:var(--muted);padding:20px">${th('Profesorul nu afișează rezultatele elevilor.')}</p>`;
+    showView('results');
+    return;
+  }
+
+  const { score, max_score, pct, pct_exact, questions } = data;
+  const first = !document.getElementById('view-results').classList.contains('active');
+  const shown = parseInt(circle.textContent, 10); // scor actualizat de profesor: numără de la cel vechi
+  FX.count(circle, first || isNaN(shown) ? 0 : shown, pct);
+  const hasExact = typeof pct_exact === 'number';
+  const exactEl = document.getElementById('results-exact');
+  if (hasExact) setT(exactEl, 'Procent exact: {0}%', pct_exact); else { delete exactEl.dataset.t; exactEl.textContent = ''; }
+  circle.className = 'score-circle ' + (pct >= 70 ? 'pass' : pct >= 50 ? 'mid' : 'fail');
+  setTI(document.getElementById('results-title'), pct >= 70 ? 'party' : pct >= 50 ? 'thumbs' : 'book', pct >= 70 ? 'Felicitări!' : pct >= 50 ? 'Bine, dar mai poți!' : 'Mai trebuie studiat');
+  const subtitle = document.getElementById('results-subtitle');
+  if (notice) setTI(subtitle, NOTICE_IC[notice], notice); else setT(subtitle, 'Ai obținut {0} din {1} puncte', score, max_score);
+  const cert = data.certiport; // test în mod examen Certiport: scor din 1000, admis de la 700
+  document.getElementById('results-detail').innerHTML = (cert ? `<div class="cert-badge ${cert.pass ? 'pass' : 'fail'}">${cert.pass ? th('Scor Certiport: {0}/1000 · ADMIS', cert.scaled) : th('Scor Certiport: {0}/1000 · RESPINS (minim 700)', cert.scaled)}</div><br>` : '') + [
+    notice ? th('Ai obținut {0} din {1} puncte', score, max_score) : '',
+    th('Procentaj: {0}% (rotunjit)', pct),
+    hasExact ? th('exact {0}%', pct_exact) : '',
+    th('Întrebări: {0}', questions?.length || state.totalQuestions),
+    data.has_open ? th('Întrebările deschise vor fi notate de profesor, deci scorul poate crește.') : ''
+  ].filter(Boolean).join(' · ');
+
+  if (!questions || !questions.length) {
+    body.innerHTML = `<p style="text-align:center;color:var(--muted);padding:20px">${th('Profesorul a ales să afișeze doar scorul.')}</p>`;
+    showView('results');
+    return;
+  }
+
+  body.innerHTML = `<h3 style="margin-bottom:14px;font-size:16px">${th('Recapitulare întrebări')}</h3>` +
+    resultGroupsHTML(questions);
+  QMI18n.apply(body);
+  if (first) { const w = FX.wait() + 250; [...body.children].slice(1, 11).forEach((c, i) => FX.rise(c, w + i * 55)); } // primele 10, pe rând
+  showView('results');
+  window.scrollTo(0, 0);
+}
+
+// Recapitularea: întâi greșite, apoi parțial corecte, cele de notat de profesor și la final corecte.
+// Fiecare întrebare își păstrează numărul din test (#5 = a cincea întrebare).
+const RESULT_GROUPS = [['wrong', 'Greșite ({0})'], ['partial', 'Parțial corecte ({0})'], ['manual', 'Le notează profesorul ({0})'], ['correct', 'Corecte ({0})']];
+function resultKind(g) { // aceleași reguli ca la culoarea cardului
+  if (g.graded_manually === true) return g.points_earned >= g.max_points ? 'correct' : g.points_earned > 0 ? 'partial' : 'wrong';
+  if (g.correct === true) return 'correct';
+  if (g.correct === null) return 'manual';
+  return g.points_earned > 0 ? 'partial' : 'wrong';
+}
+function resultGroupsHTML(questions) {
+  const groups = { wrong: [], partial: [], manual: [], correct: [] };
+  questions.forEach((q, i) => groups[resultKind(q.graded)].push(buildResultCard(q, i + 1)));
+  return RESULT_GROUPS.filter(([k]) => groups[k].length)
+    .map(([k, title]) => `<div class="rq-group rq-group-${k}">${th(title, groups[k].length)}</div>` + groups[k].join('')).join('');
+}
+function buildResultCard(q, num) {
+  const g = q.graded;
+  const gm = g.graded_manually === true; // notat de profesor: culoarea urmează punctajul primit
+  const full = g.points_earned >= g.max_points;
+  const isCorrect = gm ? full : g.correct === true;
+  const isManual = g.correct === null && !gm;
+  const isPartial = gm ? g.points_earned > 0 && !full : g.correct === false && g.points_earned > 0; // punctaj proporțional → galben
+  const isWrong = gm ? g.points_earned <= 0 : g.correct === false && !isPartial;
+
+  const cardClass = isCorrect ? 'correct' : isWrong ? 'incorrect' : isManual ? 'manual' : 'partial';
+  const badgeClass = isCorrect ? 'badge-correct' : isWrong ? 'badge-incorrect' : isManual ? 'badge-manual' : 'badge-partial';
+  const badgeText = gm ? '<svg class="ic" aria-hidden="true"><use href="#i-note"/></svg> ' + th('Notat de profesor ({0}/{1}p)', g.points_earned, g.max_points) : isCorrect ? th('✓ Corect') : isWrong ? th('✗ Greșit') : isManual ? '<svg class="ic" aria-hidden="true"><use href="#i-note"/></svg> ' + th('Evaluat manual') : '<svg class="ic" aria-hidden="true"><use href="#i-zap"/></svg> ' + th('Parțial ({0}/{1}p)', g.points_earned, g.max_points);
+  const noAnswer = th('(fără răspuns)');
+
+  let answerHTML = '';
+
+  switch (q.type) {
+    case 'multiple_choice_single':
+    case 'multiple_choice_multiple': {
+      const studentAns = Array.isArray(g.student_answer) ? g.student_answer : (g.student_answer ? [g.student_answer] : []);
+      const correctAns = Array.isArray(g.correct_answer) ? g.correct_answer : (g.correct_answer ? [g.correct_answer] : []);
+      answerHTML = q.content.options.map(opt => {
+        const isSelected = studentAns.includes(opt.id);
+        const isOptCorrect = opt.correct || correctAns.includes(opt.id);
+        let cls = 'opt-neutral';
+        if (isOptCorrect && isSelected) cls = 'opt-correct';
+        else if (!isOptCorrect && isSelected) cls = 'opt-wrong';
+        else if (isOptCorrect && !isSelected && !isCorrect) cls = 'opt-missed';
+        return `<div class="rq-option ${cls}">
+          <span>${isOptCorrect ? '✓' : isSelected ? '✗' : '○'}</span>
+          <span class="qm-ml">${esc(opt.text)}</span>
+        </div>`;
+      }).join('');
+      break;
+    }
+
+    case 'true_false': {
+      const tfMy = g.student_answer;
+      const tfCorrect = g.correct_answer;
+      const myText = tfMy === true ? th('Adevărat') : tfMy === false ? th('Fals') : noAnswer;
+      const correctText = th(tfCorrect === true ? 'Adevărat' : 'Fals');
+      answerHTML = `
+        <div class="rq-my-answer ${isCorrect ? 'correct-ans' : 'wrong-ans'}">
+          <div class="rq-lbl">${th('Răspunsul tău')}</div>
+          ${myText}
+        </div>
+        ${!isCorrect && g.correct_answer !== undefined ? `
+          <div class="rq-correct-answer">
+            <div class="rq-lbl">${th('Răspuns corect')}</div>
+            ${correctText}
+          </div>` : ''}`;
+      break;
+    }
+
+    case 'fill_blank': {
+      const myAns = g.student_answer ? esc(String(g.student_answer)) : noAnswer;
+      answerHTML = `
+        <div class="rq-my-answer ${isCorrect ? 'correct-ans' : 'wrong-ans'}">
+          <div class="rq-lbl">${th('Răspunsul tău')}</div>
+          ${myAns}
+        </div>
+        ${!isCorrect && g.correct_answer !== undefined ? `
+          <div class="rq-correct-answer">
+            <div class="rq-lbl">${th('Răspuns corect')}</div>
+            ${esc(String(g.correct_answer))}
+          </div>` : ''}`;
+      break;
+    }
+
+    case 'code_task': {
+      const lang = q.content?.language || state.questions.find(x => x.id === q.id)?.content?.language;
+      answerHTML = `
+        <div class="rq-lbl" style="margin-bottom:4px">${th('Codul tău')}</div>
+        ${g.student_answer ? codeViewHTML(String(g.student_answer), lang || 'python') : `<div class="rq-my-answer">${noAnswer}</div>`}
+        ${g.correct_answer ? `<div class="rq-lbl" style="margin:10px 0 4px">${th('Soluția de referință a profesorului')}</div>${codeViewHTML(String(g.correct_answer), lang || 'python', 'solutie')}` : ''}`;
+      break;
+    }
+
+    case 'open_question': {
+      answerHTML = `
+        <div class="rq-my-answer">
+          <div class="rq-lbl">${th('Răspunsul tău')}</div>
+          ${g.student_answer ? esc(String(g.student_answer)) : noAnswer}
+        </div>
+        ${g.correct_answer ? `
+          <div class="rq-correct-answer" style="background:var(--warning-light);border-color:var(--warning)">
+            <div class="rq-lbl">${th('Răspuns de referință al profesorului')}</div>
+            ${esc(String(g.correct_answer))}
+          </div>` : ''}
+        <div style="font-size:12px;color:var(--muted);margin-top:8px;font-style:italic">${th('* Această întrebare este evaluată manual de profesor')}</div>`;
+      break;
+    }
+
+    case 'matching': {
+      const pairs = q.content.pairs || [];
+      const studentAns = g.student_answer || {};
+      const correctAns = g.correct_answer || {};
+      answerHTML = pairs.map(pair => {
+        const myRightId = studentAns[pair.left_id];
+        const correctRightId = correctAns[pair.left_id] || pair.right_id;
+        const myRightPair = pairs.find(p => p.right_id === myRightId);
+        const correctRightText = pair.right;
+        const ok = myRightId === correctRightId;
+        return `<div class="rq-option ${ok ? 'opt-correct' : 'opt-wrong'}" style="flex-direction:column;align-items:flex-start;gap:4px">
+          <div style="font-weight:700">${esc(pair.left)}</div>
+          <div style="font-size:13px">${ok ? '✓' : '✗'} ${myRightPair?.right ? esc(myRightPair.right) : noAnswer}</div>
+          ${!ok ? `<div style="font-size:12px;color:var(--success-dark)">${th('→ Corect: {0}', String(correctRightText))}</div>` : ''}
+        </div>`;
+      }).join('');
+      break;
+    }
+
+    default:
+      if (QMX.has(q.type)) answerHTML = QMX.resultHTML(q.type, q.content, g.student_answer);
+  }
+
+  return `
+    <div class="result-question-card ${cardClass}">
+      <div class="rq-header">
+        <span style="font-weight:700;color:var(--muted);font-size:14px">#${num}</span>
+        <span class="rq-badge ${badgeClass}">${badgeText}</span>
+        <span class="rq-pts">${th('{0}/{1}p', g.points_earned, g.max_points)}</span>
+      </div>
+      <div class="rq-question">${QMRich.html(q.content)}</div>
+      ${qmImgsHTML(q.content)}
+      <div class="rq-answers">${answerHTML}</div>
+    </div>`;
+}
+
+// ===== UTILS =====
+function showView(viewName) {
+  const was = document.querySelector('.view.active');
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  const v = document.getElementById('view-' + viewName);
+  if (v) v.classList.add('active');
+  if (v && v !== was) { // ecran nou: apare lin, iar cardul principal urcă ușor
+    FX.fade(v);
+    FX.rise(v.querySelector('.join-card, .waiting-card, .results-hero, .ended-card'));
+  }
+  document.body.classList.toggle('qm-testing', viewName === 'test'); // fără animații de fundal în timpul testului
+  // butonul de temă acoperea cronometrul în timpul testului
+  ['theme-btn', 'lang-btn'].forEach(id => { document.getElementById(id).style.display = viewName === 'test' ? 'none' : ''; });
+}
+
+function showError(msg) {
+  const el = document.getElementById('join-error');
+  setT(el, msg);
+  el.style.display = 'block';
+  FX.shake(el.closest('.join-card') || el);
+}
+
+function hideError() {
+  document.getElementById('join-error').style.display = 'none';
+}
+
+function showEnded(msg) {
+  setT(document.getElementById('ended-msg'), msg || 'Sesiunea s-a terminat.');
+  showView('ended');
+}
+
+function resetAndJoin() {
+  clearSaved();
+  location.reload();
+}
+
+function esc(str) {
+  return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ===== THEME =====
+function initTheme() {
+  if (localStorage.getItem('qm_theme') === 'dark') {
+    document.body.classList.add('dark');
+  }
+  syncThemeButtons();
+}
+function toggleTheme() {
+  const dark = document.body.classList.toggle('dark');
+  localStorage.setItem('qm_theme', dark ? 'dark' : 'light');
+  syncThemeButtons();
+}
+function syncThemeButtons() {
+  const dark = document.body.classList.contains('dark');
+  ['theme-btn', 'btn-theme-test'].forEach(id => {
+    const b = document.getElementById(id);
+    if (b) b.innerHTML = dark ? '<svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg> Light' : '<svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg> Dark';
+  });
+}
+
+// ===== START =====
+// textele fixe din pagină: se marchează o singură dată, apoi se traduc la schimbarea limbii
+document.querySelectorAll(['#fs-overlay h2', '#fs-overlay p', '#fs-overlay button', '.join-logo p', '#view-join label', '#btn-join',
+  '#waiting-name', '.waiting-sub', '.i18n', '#test-header-title', '#btn-finish-top', '#slide-intro h2', '#slide-intro .slide-btn', '#slide-done h2',
+  '#slide-done p', '#btn-done-submit', '#btn-skip', '#btn-next', '#submit-info', '#btn-submit', '#results-title', '#view-ended h2', '#ended-msg',
+  '#view-ended button'].join(',')).forEach(el => { el.dataset.t = el.textContent.trim(); });
+document.getElementById('input-name').dataset.tph = 'Ex: Ion Popescu';
+QMI18n.apply();
+QMI18n.syncButtons();
+initTheme();
+init();
+</script>
+</body>
+</html>

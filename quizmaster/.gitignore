@@ -1,0 +1,7 @@
+node_modules/
+tools/
+*.log
+.env
+data/
+teacher-password.txt
+mssql.config.json
