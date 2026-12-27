@@ -639,6 +639,11 @@ body.qm-has-run .qm-side-run{display:block}
 .qm-plus span{font-size:11px;color:var(--muted);padding:0 4px 0 6px}
 .qm-plus button{border:0;border-left:1px solid var(--border);background:transparent;color:var(--primary);font:inherit;font-size:11px;font-weight:700;padding:2px 7px;cursor:pointer;line-height:1.5}
 .qm-plus button:hover{background:var(--primary-light)}
+.qm-plus button:first-child{border-left:0}
+.qm-plus button.neg{color:var(--danger)}
+.qm-plus button.neg:hover{background:var(--danger-light)}
+.qm-plus span{border-left:1px solid var(--border);padding:0 5px!important}
+@media (max-width:600px){.qm-plus{margin-left:0}.qm-plus button{padding:2px 5px}.qm-plus span{padding:0 3px!important}}
 .qm-plus button:disabled{opacity:.45;cursor:default}
 #rj-stack{position:fixed;top:14px;right:14px;z-index:3000;display:flex;flex-direction:column;gap:10px;width:min(340px,calc(100vw - 24px));pointer-events:none}
 .rj-card{pointer-events:auto;background:var(--card);color:var(--text);border:1px solid var(--border);border-left:4px solid var(--warning);border-radius:12px;box-shadow:var(--shadow-lg);padding:12px 14px;font-size:13px;line-height:1.45}
@@ -2954,7 +2959,7 @@ function timerExceptions(general) {
     const start = s.start_ts || liveSession.started_ts, extra = (s.extra_min || 0) * 60000;
     const late = Math.max(0, start - liveSession.started_ts);
     if (late < 15000 && !extra) continue; // aceeași oră de final (diferențe de câteva secunde nu contează)
-    const why = [late >= 15000 && `a început cu ${late < 60000 ? Math.round(late / 1000) + ' s' : Math.round(late / 60000) + ' min'} mai târziu`, extra && `+${s.extra_min} min`].filter(Boolean).join(', ');
+    const why = [late >= 15000 && `a început cu ${late < 60000 ? Math.round(late / 1000) + ' s' : Math.round(late / 60000) + ' min'} mai târziu`, extra && (s.extra_min > 0 ? `+${s.extra_min} min` : `−${-s.extra_min} min`)].filter(Boolean).join(', ');
     out.push({ name: s.student_name, end: general + late + extra, why });
   }
   return out.sort((a, b) => b.end - a.end);
@@ -3006,7 +3011,7 @@ function removeStudent(ssId, btn) {
     alert(r?.error || 'Nu s-a putut elimina elevul.');
   });
 }
-const PLUS_MIN = [3, 5, 10]; // timp suplimentar pe elev (minute)
+const PLUS_MIN = [3, 5, 10]; // timp adăugat (+) sau scăzut (−) pe elev, în minute
 function extendTime(ssId, minutes = 5, btn) {
   if (!socket) return;
   const name = studentsMap[ssId]?.student_name || '';
@@ -3014,7 +3019,8 @@ function extendTime(ssId, minutes = 5, btn) {
   btns.forEach(b => { b.disabled = true; }); // fără dublu-clic până răspunde serverul
   socket.emit('extend_time', { ss_id: ssId, minutes }, r => {
     btns.forEach(b => { if (b.isConnected) b.disabled = false; });
-    if (r?.ok) showToast(`+${minutes} min pentru ${name}`, 'timer'); else alert(r?.error || 'Nu s-a putut da timp suplimentar.');
+    if (r?.ok) showToast(minutes > 0 ? `+${minutes} min pentru ${name}` : `−${-minutes} min pentru ${name}`, 'timer');
+    else alert(r?.error || 'Nu s-a putut modifica timpul.');
   });
 }
 
@@ -3132,7 +3138,7 @@ function createStudentRow(s, rowNum) {
   tr.innerHTML = `
     <td>${rowNum}</td>
     <td><strong>${esc(s.student_name)}</strong></td>
-    <td><span class="status-dot ${statusInfo.dot}"></span>${statusInfo.label}${reason}${s.extra_min ? ` <span class="badge" title="Timp suplimentar primit în total"><svg class="ic" aria-hidden="true"><use href="#i-timer"/></svg> +${s.extra_min}′ primit</span>` : ''}${liveLimit && s.status !== 'completed' ? `<span class="qm-plus" onclick="event.stopPropagation()" title="Dă acestui elev timp în plus"><span>+min</span>${PLUS_MIN.map(m => `<button type="button" onclick="extendTime('${s.id}',${m},this)" title="Dă acestui elev ${m} minute în plus">${m}</button>`).join('')}</span>` : ''}${s.status !== 'completed' ? `<button class="btn btn-ghost btn-sm qm-kick" onclick="event.stopPropagation();removeStudent('${s.id}', this)" title="Scoate elevul din sesiune"><svg class="ic" aria-hidden="true"><use href="#i-user-x"/></svg> Elimină</button>` : ''}</td>
+    <td><span class="status-dot ${statusInfo.dot}"></span>${statusInfo.label}${reason}${s.extra_min ? ` <span class="badge" title="${s.extra_min > 0 ? 'Timp suplimentar primit în total' : 'Timp scăzut în total'}"><svg class="ic" aria-hidden="true"><use href="#i-timer"/></svg> ${s.extra_min > 0 ? `+${s.extra_min}′ primit` : `−${-s.extra_min}′ scăzut`}</span>` : ''}${liveLimit && s.status !== 'completed' ? `<span class="qm-plus" onclick="event.stopPropagation()" title="Scade sau adaugă timp acestui elev">${[...PLUS_MIN].reverse().map(m => `<button type="button" class="neg" onclick="extendTime('${s.id}',${-m},this)" title="Scade ${m} minute din timpul acestui elev">−${m}</button>`).join('')}<span>min</span>${PLUS_MIN.map(m => `<button type="button" onclick="extendTime('${s.id}',${m},this)" title="Dă acestui elev ${m} minute în plus">+${m}</button>`).join('')}</span>` : ''}${s.status !== 'completed' ? `<button class="btn btn-ghost btn-sm qm-kick" onclick="event.stopPropagation();removeStudent('${s.id}', this)" title="Scoate elevul din sesiune"><svg class="ic" aria-hidden="true"><use href="#i-user-x"/></svg> Elimină</button>` : ''}</td>
     <td id="score-${s.id}">${score}</td>
     <td>${pgStripHTML(s.progress, liveQs)}${pgCountsHTML(s.progress)}</td>
     <td id="viol-${s.id}" style="${s.violations ? 'color:var(--danger);font-weight:700' : ''}">${s.violations || 0}</td>`;

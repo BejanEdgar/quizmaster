@@ -1052,10 +1052,11 @@ function setupSocketListeners() {
     showError(message || 'Profesorul te-a scos din sesiune.');
   });
 
-  s.on('time_extended', ({ minutes, time_left } = {}) => { // profesorul a dat timp suplimentar
+  s.on('time_extended', ({ minutes, time_left } = {}) => { // profesorul a dat sau a scăzut timp
     if (!state.testRunning || state.submitted) return;
     if (time_left != null) setupTimer(time_left);
-    showWarn('Profesorul ți-a dat încă {0} minute.', minutes);
+    if (minutes < 0) showWarn('Profesorul ți-a scăzut {0} minute din timp.', -minutes);
+    else showWarn('Profesorul ți-a dat încă {0} minute.', minutes);
   });
 
   s.on('result_updated', res => { if (state.resultShown) showResultsKeepScroll(res); }); // profesorul a notat manual

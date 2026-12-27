@@ -81,6 +81,7 @@
     '— alege-ți numele —': '— выбери своё имя —',
     'Alege-ți numele din listă.': 'Выбери своё имя из списка.',
     'Profesorul ți-a dat încă {0} minute.': 'Преподаватель добавил тебе ещё {0} мин.',
+    'Profesorul ți-a scăzut {0} minute din timp.': 'Преподаватель уменьшил твоё время на {0} мин.',
     'Scor Certiport: {0}/1000 · ADMIS': 'Балл Certiport: {0}/1000 · СДАНО',
     'Scor Certiport: {0}/1000 · RESPINS (minim 700)': 'Балл Certiport: {0}/1000 · НЕ СДАНО (минимум 700)',
     'Profesorul te-a scos din sesiune. Răspunsurile tale salvate au fost trimise.': 'Преподаватель удалил тебя из сессии. Твои сохранённые ответы отправлены.',

@@ -2017,8 +2017,8 @@ io.on('connection', socket => {
     if (!requireTeacher()) return;
     const reply = typeof cb === 'function' ? cb : () => {};
     try {
-      const m = Math.round(Number(minutes));
-      if (!(m >= 1 && m <= 60)) return reply({ error: 'Între 1 și 60 de minute.' });
+      const m = Math.round(Number(minutes)); // pozitiv = timp în plus, negativ = timp scăzut
+      if (!(Math.abs(m) >= 1 && Math.abs(m) <= 60)) return reply({ error: 'Între 1 și 60 de minute.' });
       const ss = await db.ss.findOne({ id: String(ss_id || '') });
       if (!ss || ss.status === 'completed') return reply({ error: 'Elevul a predat deja testul.' });
       const session = await db.sessions.findOne({ id: ss.session_id });
@@ -2026,6 +2026,13 @@ io.on('connection', socket => {
       const limit = normalizeSettings((await db.tests.findOne({ id: session.test_id }))?.settings).time_limit;
       if (!limit) return reply({ error: 'Testul nu are limită de timp.' });
       const extra_ms = Math.min(180 * 60000, (ss.extra_ms || 0) + m * 60000);
+      if (m < 0) { // la scădere elevului trebuie să-i rămână cel puțin un minut (nu i se închide testul pe loc)
+        const left = ss.start_ts ? deadlineOf(ss, limit) - Date.now() : (limit * 60000 + (ss.extra_ms || 0));
+        if (left + m * 60000 < 60000) {
+          const lm = Math.max(0, Math.floor(left / 60000));
+          return reply({ error: `Elevului îi mai rămân ${lm < 1 ? 'mai puțin de un minut' : lm === 1 ? 'un minut' : lm + ' minute'}: nu poți scădea ${-m} minute (trebuie să-i rămână cel puțin un minut).` });
+        }
+      }
       await db.ss.update({ id: ss.id }, { $set: { extra_ms } });
       const time_left = ss.start_ts ? Math.max(0, Math.ceil((deadlineOf({ ...ss, extra_ms }, limit) - Date.now()) / 1000)) : null;
       if (ss.socket_id) io.to(ss.socket_id).emit('time_extended', { minutes: m, time_left });
