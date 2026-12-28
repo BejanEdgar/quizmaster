@@ -128,6 +128,9 @@ async function evaluate(content, code) {
     return out;
   } catch (e) {
     console.error('[cod]', e.message);
+    // fără SQL Server: codul identic cu soluția (spațiile, majusculele și comentariile nu contează) se notează corect;
+    // orice altă variantă rămâne „de notat" pentru profesor (nu se dă niciodată „greșit" fără rulare)
+    if (lang === 'sql' && ref.trim() && sameCode(String(code), ref, 'sql')) remember(verdicts, keyOf(content, code), true);
     return { status: 'unavailable', message: e.message, view: null };
   }
 }
