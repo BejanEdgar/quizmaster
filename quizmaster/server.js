@@ -530,7 +530,12 @@ function progressLive(ss, qMap) {
   const skipped = new Set(ss.draft_nav?.skipped || []);
   const items = (ss.question_order || []).filter(id => qMap[id]).map(id => {
     const q = qMap[id];
-    const ans = ss.checked?.[id] ? ss.checked[id].answer : ss.draft_answers?.[id];
+    const c = ss.checked?.[id];
+    if (c && typeof c.teacher_points === 'number') { // notat de profesor în timpul testului
+      const p = c.teacher_points;
+      return { id, st: p >= q.points ? 'correct' : p > 0 ? 'partial' : 'wrong', pts: p, max: q.points, chk: 1, tg: 1 };
+    }
+    const ans = c ? c.answer : ss.draft_answers?.[id];
     if (isEmptyAnswer(ans)) return { id, st: skipped.has(id) ? 'skipped' : 'unanswered', pts: 0, max: q.points };
     if (q.type === 'open_question' || (q.type === 'code_task' && !hasCodeRef(q.content))) return { id, st: 'pending', pts: 0, max: q.points };
     const r = grade(q, ans);
@@ -1631,6 +1636,61 @@ app.put('/api/sessions/:sid/students/:ssId/grade', async (req, res) => {
   } catch (e) { console.error(e); res.status(500).json({ error: e.message }); }
 });
 
+// ===== NOTARE ÎN TIMPUL TESTULUI (răspunsuri „de notat” ale elevilor care încă lucrează) =====
+// răspunsul curent al elevului la o întrebare (pentru fereastra de notare a profesorului)
+app.get('/api/sessions/:sid/students/:ssId/answer/:qid', async (req, res) => {
+  try {
+    const ss = await db.ss.findOne({ id: req.params.ssId, session_id: req.params.sid });
+    if (!ss) return res.status(404).json({ error: 'Elev negăsit' });
+    const qid = req.params.qid;
+    if (!(ss.question_order || []).includes(qid)) return res.status(404).json({ error: 'Întrebare negăsită' });
+    const q = await db.questions.findOne({ id: qid });
+    if (!q) return res.status(404).json({ error: 'Întrebare negăsită' });
+    const done = ss.status === 'completed', c = ss.checked?.[qid];
+    const a = done ? ss.answers?.[qid] : null;
+    res.json({
+      status: ss.status, student_name: ss.student_name,
+      question: { id: q.id, type: q.type, points: q.points, content: q.content },
+      answer: done ? (a?.student_answer ?? null) : (c ? c.answer : ss.draft_answers?.[qid] ?? null),
+      points: done ? (a?.graded_manually ? a.points_earned : null) : (typeof c?.teacher_points === 'number' ? c.teacher_points : null)
+    });
+  } catch (e) { console.error(e); res.status(500).json({ error: e.message }); }
+});
+
+// profesorul notează un răspuns „de notat” cât elevul încă e în test: nota rămâne la predare,
+// întrebarea se blochează pentru elev, iar elevul vede doar „corect / parțial / greșit – verificat de profesor”
+app.put('/api/sessions/:sid/students/:ssId/live-grade', async (req, res) => {
+  try {
+    const ss = await db.ss.findOne({ id: req.params.ssId, session_id: req.params.sid });
+    if (!ss) return res.status(404).json({ error: 'Elev negăsit' });
+    if (ss.status === 'completed' || finalizing.has(ss.id)) return res.status(409).json({ error: 'Elevul tocmai a predat testul. Notează din Rezultate.', completed: true });
+    if (ss.status !== 'active') return res.status(400).json({ error: 'Elevul nu a început testul.' });
+    const qid = String(req.body?.question_id || '');
+    if (!(ss.question_order || []).includes(qid)) return res.status(404).json({ error: 'Întrebare negăsită' });
+    const q = await db.questions.findOne({ id: qid });
+    if (!q) return res.status(404).json({ error: 'Întrebare negăsită' });
+    const c = ss.checked?.[qid];
+    if (c && typeof c.teacher_points !== 'number') return res.status(400).json({ error: 'Întrebarea a fost deja verificată automat.' });
+    const current = c ? c.answer : ss.draft_answers?.[qid];
+    if (isEmptyAnswer(current)) return res.status(400).json({ error: 'Elevul nu a răspuns încă la această întrebare.' });
+    if (!c && !(q.type === 'open_question' || (q.type === 'code_task' && grade(q, current).correct === null))) {
+      return res.status(400).json({ error: 'Această întrebare se notează automat.' });
+    }
+    // profesorul notează exact răspunsul pe care l-a văzut
+    if ('answer' in (req.body || {}) && JSON.stringify(req.body.answer ?? null) !== JSON.stringify(current ?? null)) {
+      return res.status(409).json({ error: 'Elevul a modificat răspunsul între timp. Uită-te la varianta nouă și notează din nou.', answer: current });
+    }
+    const pts = Number(req.body?.points);
+    if (!Number.isFinite(pts) || pts < 0 || pts > q.points) return res.status(400).json({ error: `Punctajul trebuie să fie între 0 și ${q.points}.` });
+    const earned = Math.round(pts * 100) / 100;
+    const fb = { status: earned >= q.points ? 'correct' : earned > 0 ? 'partial' : 'wrong', points: earned, max: q.points, marks: {}, teacher: true };
+    await db.ss.update({ id: ss.id }, { $set: { ['checked.' + qid]: { answer: current, fb, teacher_points: earned } } });
+    if (ss.socket_id) io.to(ss.socket_id).emit('teacher_checked', { qId: qid, fb, answer: current });
+    await refreshProgress(ss.id);
+    res.json({ ok: true, points: earned, progress: liveProgress.get(ss.id) || null });
+  } catch (e) { console.error(e); res.status(500).json({ error: e.message }); }
+});
+
 // Sessions list per test (history)
 app.get('/api/tests/:testId/sessions', async (req, res) => {
   try {
@@ -1761,10 +1821,11 @@ async function finalizeStudent(ssId, answersIn, reason) {
       // răspunsurile deja verificate (feedback instant) sunt blocate: contează cele verificate
       const locked = ss.checked?.[id];
       const given = locked ? locked.answer : answersIn?.[id];
+      const tp = locked && typeof locked.teacher_points === 'number' ? locked.teacher_points : null; // notat deja de profesor
       const r = grade(q, given);
-      const earned = round6(r.partial * q.points);
+      const earned = tp !== null ? tp : round6(r.partial * q.points);
       score += earned;
-      graded[id] = { student_answer: given, correct: r.correct, points_earned: earned, max_points: q.points, correct_answer: r.correct_answer, ...(q.type === 'code_task' && r.correct !== null ? { auto: true } : {}) };
+      graded[id] = { student_answer: given, correct: r.correct, points_earned: earned, max_points: q.points, correct_answer: r.correct_answer, ...(q.type === 'code_task' && r.correct !== null ? { auto: true } : {}), ...(tp !== null ? { graded_manually: true } : {}) };
     }
     score = round6(score);
     const pct = maxScore > 0 ? Math.round((score / maxScore) * 100) : 0;

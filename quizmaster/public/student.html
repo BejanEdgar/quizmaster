@@ -1061,6 +1061,21 @@ function setupSocketListeners() {
 
   s.on('result_updated', res => { if (state.resultShown) showResultsKeepScroll(res); }); // profesorul a notat manual
 
+  // profesorul a notat un răspuns „de notat” în timpul testului: întrebarea se blochează cu nota lui
+  s.on('teacher_checked', ({ qId, fb, answer } = {}) => {
+    if (!state.testRunning || state.submitted || !fb || !qById(qId)) return;
+    const card = document.getElementById(`card-${qId}`);
+    if (answer !== undefined && card) { // exact răspunsul notat de profesor
+      state.answers[qId] = answer;
+      const ta = card.querySelector('.ce-ta'); if (ta && ta.value !== answer) ceSetValue(ta, answer);
+      const op = card.querySelector('.open-input'); if (op && op.value !== answer) op.value = answer;
+    }
+    applyFeedback(qId, fb);
+    if (card) FX.drop(card.querySelector('.fb-banner'));
+    const n = state.questions.findIndex(q => q.id === qId) + 1;
+    showWarn(fb.status === 'correct' ? 'Profesorul a verificat întrebarea {0}: corect.' : fb.status === 'partial' ? 'Profesorul a verificat întrebarea {0}: parțial corect.' : 'Profesorul a verificat întrebarea {0}: greșit.', n);
+  });
+
   s.on('rejoin_approved', res => {
     if (!state.rejoinPending) return;
     state.rejoinPending = false;
@@ -1090,7 +1105,12 @@ const FORCED_MSG = {
 
 // iconița de lângă mesajul de predare automată și de lângă avertismente
 const NOTICE_IC = { [FORCED_MSG.timeout]: 'clock', [FORCED_MSG.violations]: 'ban', [FORCED_MSG.removed]: 'user-x', [FORCED_MSG.session_ended]: 'stop-circle' };
-const WARN_IC = { 'Profesorul ți-a dat încă {0} minute.': 'timer' };
+const WARN_IC = {
+  'Profesorul ți-a dat încă {0} minute.': 'timer',
+  'Profesorul a verificat întrebarea {0}: corect.': 'check-circle',
+  'Profesorul a verificat întrebarea {0}: parțial corect.': 'half',
+  'Profesorul a verificat întrebarea {0}: greșit.': 'x-circle'
+};
 // text tradus cu iconiță în față: traducerea stă într-un <span> separat
 function setTI(el, icon, key, ...args) {
   if (!el) return;
@@ -1468,7 +1488,8 @@ function applyFeedback(qid, fb) {
   card.querySelectorAll('input.fill-input').forEach(inp => {
     inp.disabled = true; inp.classList.add(fb.status === 'correct' ? 'mark-ok' : 'mark-bad');
   });
-  card.querySelectorAll('.ce-ta').forEach(ta => { ta.readOnly = true; });
+  card.querySelectorAll('.ce-ta, .open-input').forEach(ta => { ta.readOnly = true; });
+  card.querySelectorAll('.btn-run').forEach(b => { b.disabled = true; });
   card.querySelectorAll('.qx').forEach(w => QMX.lock(w, marks, ca)); // cod cu liste, ordonare, Da/Nu, zone
   card.querySelectorAll('.ce-reset').forEach(btn => { btn.style.display = 'none'; });
   const pts = fb.points, max = fb.max;
@@ -1484,6 +1505,7 @@ function applyFeedback(qid, fb) {
       note = ['Perechi corecte: {0}', Object.entries(ca).map(([l, r]) => `${lefts[l]} → ${rights[r]}`).join('; ')];
     }
   }
+  if (fb.teacher) note = ['Verificat de profesor.'];
   if (q.type === 'code_task' && fb.status !== 'correct' && !note) note = ['Codul tău nu coincide cu soluția profesorului.'];
   const b = card.querySelector('.fb-banner');
   if (b) {

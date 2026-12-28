@@ -297,6 +297,15 @@ body.dark .sim-match-left{background:var(--primary-light);color:var(--primary)}
 .pg-row{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:13px;border-bottom:1px dashed rgba(128,128,128,.25)}
 .pg-row:last-child{border-bottom:none}
 .pg-badge{font-size:11px;font-weight:800;padding:2px 8px;border-radius:10px;color:#fff;white-space:nowrap}
+.pg-grade{border:1px solid var(--primary);background:transparent;color:var(--primary);font:inherit;font-size:11px;font-weight:700;padding:1px 8px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.pg-grade:hover{background:var(--primary-light)}
+.pg-grade.done{border-color:var(--border);color:var(--muted)}
+.lg-ans{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:14px;max-height:320px;overflow:auto}
+.lg-lbl{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;margin:14px 0 6px}
+.lg-quick{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
+.lg-quick input{width:90px}
+.lg-note{font-size:12.5px;color:var(--muted);margin-top:10px}
+.lg-warn{background:var(--warning-light);color:var(--text);border:1px solid var(--warning);border-radius:10px;padding:8px 12px;font-size:13px;margin-top:10px}
 tr.pg-clickable{cursor:pointer}
 /* ===== Editor de cod (tema VS Code Dark) ===== */
 .ce{border-radius:10px;overflow:hidden;background:#1e1e1e;border:1px solid #3c3c3c;margin:4px 0;color:#d4d4d4;text-align:left}
@@ -3097,7 +3106,7 @@ function flushRows() {
     const tr = document.getElementById(`row-${id}`);
     if (!tr) { full = true; return; }
     const detail = tr.nextElementSibling;
-    if (liveOpen.has(id) && detail?.classList.contains('pg-detail')) detail.innerHTML = `<td colspan="6">${liveQs.length ? pgDetailHTML(s.progress, liveQs) : ''}</td>`;
+    if (liveOpen.has(id) && detail?.classList.contains('pg-detail')) detail.innerHTML = `<td colspan="6">${liveQs.length ? pgDetailHTML(s.progress, liveQs, s.id) : ''}</td>`;
     tr.replaceWith(createStudentRow(s, ids.indexOf(id) + 1));
   });
   dirtyRows.clear();
@@ -3117,7 +3126,7 @@ function renderStudentRows() {
     tbody.appendChild(createStudentRow(s, i + 1));
     if (liveOpen.has(s.id)) {
       const d = document.createElement('tr'); d.className = 'pg-detail';
-      d.innerHTML = `<td colspan="6">${liveQs.length ? pgDetailHTML(s.progress, liveQs) : ''}</td>`;
+      d.innerHTML = `<td colspan="6">${liveQs.length ? pgDetailHTML(s.progress, liveQs, s.id) : ''}</td>`;
       tbody.appendChild(d);
     }
   });
@@ -3281,12 +3290,103 @@ function pgCountsHTML(p) {
   const c = (v, k, sym) => `<span style="color:${PG[k][0] === 'transparent' ? 'var(--muted)' : PG[k][0]}" title="${PG[k][1]}">${sym}${v}</span>`;
   return `<div class="pg-counts">${c(p.correct, 'correct', '✓')} ${c(p.wrong, 'wrong', '✗')} ${c(p.partial, 'partial', '◐')} ${c(p.skipped, 'skipped', '↷')} ${c(p.unanswered, 'unanswered', '·')}${p.pending ? ' ' + c(p.pending, 'pending', '✎') : ''}</div>`;
 }
-function pgDetailHTML(p, qs) {
+function pgDetailHTML(p, qs, sid) {
   return pgOwn(p, qs).map(q => {
     const it = pgItem(p, q.id), st = it ? it.st : 'unanswered';
     const pts = it && ['correct', 'partial', 'wrong'].includes(st) ? `${fmtPts(it.pts)}/${fmtPts(it.max)} p` : `– /${fmtPts(q.points)} p`;
-    return `<div class="pg-row"><strong style="width:28px">Î${q.n}</strong><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(q.text)}</span><span class="pg-badge" style="background:${st === 'unanswered' ? '#6b7280' : PG[st][0]}">${PG[st][1]}</span><span style="width:64px;text-align:right;color:var(--muted)">${pts}</span></div>`;
+    // „de notat” → profesorul notează imediat, chiar dacă elevul încă scrie testul; notat deja de el → poate modifica
+    const btn = sid && (st === 'pending' || it?.tg) ? `<button type="button" class="pg-grade${it?.tg ? ' done' : ''}" onclick="event.stopPropagation();openLiveGrade('${sid}','${q.id}')">${it?.tg ? 'Modifică' : 'Notează'}</button>` : '';
+    return `<div class="pg-row"><strong style="width:28px">Î${q.n}</strong><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(q.text)}</span>${btn}<span class="pg-badge" style="background:${st === 'unanswered' ? '#6b7280' : PG[st][0]}">${PG[st][1]}</span><span style="width:64px;text-align:right;color:var(--muted)">${pts}</span></div>`;
   }).join('');
+}
+
+// ===== NOTARE ÎN TIMPUL TESTULUI =====
+// fereastra arată întrebarea, răspunsul curent al elevului și soluția profesorului; elevul vede doar verdictul
+let lgCur = null;
+function lgOverlay() {
+  let o = document.getElementById('lg-overlay');
+  if (!o) {
+    o = document.createElement('div');
+    o.id = 'lg-overlay'; o.className = 'modal-overlay hidden';
+    o.onclick = e => { if (e.target === o) closeLiveGrade(); };
+    o.innerHTML = '<div class="modal" style="max-width:760px"><div class="modal-header"><h2 id="lg-title"></h2><button class="btn btn-ghost btn-sm" onclick="closeLiveGrade()" aria-label="Închide">✕</button></div><div class="modal-body" id="lg-body"></div></div>';
+    document.body.appendChild(o);
+  }
+  return o;
+}
+function closeLiveGrade() { lgCur = null; document.getElementById('lg-overlay')?.classList.add('hidden'); }
+async function openLiveGrade(sid, qid) {
+  const sess = currentSessionId || liveSession?.id;
+  if (!sess) return;
+  const o = lgOverlay(), body = document.getElementById('lg-body');
+  const n = liveQs.find(q => q.id === qid)?.n || '';
+  lgCur = { sid, qid, sess };
+  document.getElementById('lg-title').textContent = `Notează · ${studentsMap[sid]?.student_name || ''} · Î${n}`;
+  body.innerHTML = '<p style="color:var(--muted)">Se încarcă…</p>';
+  o.classList.remove('hidden');
+  try {
+    const d = await api('GET', `/api/sessions/${sess}/students/${sid}/answer/${qid}`);
+    if (lgCur?.qid !== qid || lgCur?.sid !== sid) return;
+    Object.assign(lgCur, { done: d.status === 'completed', answer: d.answer, max: d.question.points });
+    lgRender(d);
+  } catch (e) { body.innerHTML = `<p style="color:var(--danger)">${esc(e.message)}</p>`; }
+}
+function lgAnswerHTML(q, ans) {
+  if (ans == null || ans === '') return '<div class="lg-ans" style="color:var(--muted)">(fără răspuns)</div>';
+  if (q.type === 'code_task' && q.content.language !== 'text') return codeViewHTML(String(ans), q.content.language || 'python', 'raspuns elev');
+  return `<div class="lg-ans">${esc(typeof ans === 'string' ? ans : JSON.stringify(ans))}</div>`;
+}
+function lgRender(d, warn) {
+  const q = d.question, c = q.content || {}, max = q.points;
+  const ref = String(c.expected_answer || '').trim();
+  const refHTML = ref ? `<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Soluția ta de referință</summary><div style="margin-top:6px">${q.type === 'code_task' && c.language !== 'text' ? codeViewHTML(ref, c.language || 'python', 'solutie') : `<div class="lg-ans">${esc(ref)}</div>`}</div></details>` : '';
+  const cur = d.points != null ? d.points : '';
+  document.getElementById('lg-body').innerHTML = `
+    <div style="font-weight:600">${QMRich.html(c)}</div>${qmImgsHTML(c)}
+    <div class="lg-lbl">Răspunsul elevului${d.status === 'completed' ? ' (testul a fost predat)' : ' (acum)'}</div>
+    ${lgAnswerHTML(q, d.answer)}${refHTML}
+    ${warn ? `<div class="lg-warn">${esc(warn)}</div>` : ''}
+    <div class="lg-lbl">Punctaj (maximum ${fmtPts(max)} p)</div>
+    <div class="lg-quick">
+      <button type="button" class="btn btn-ghost btn-sm" onclick="saveLiveGrade(0)"><svg class="ic" aria-hidden="true"><use href="#i-x-circle"/></svg> Greșit · 0 p</button>
+      ${max > 1 ? `<button type="button" class="btn btn-ghost btn-sm" onclick="saveLiveGrade(${Math.round(max * 50) / 100})">Parțial · ${fmtPts(Math.round(max * 50) / 100)} p</button>` : ''}
+      <button type="button" class="btn btn-primary btn-sm" onclick="saveLiveGrade(${max})"><svg class="ic" aria-hidden="true"><use href="#i-check-circle"/></svg> Corect · ${fmtPts(max)} p</button>
+      <span style="color:var(--muted)">sau</span>
+      <input type="number" id="lg-pts" class="form-control" min="0" max="${max}" step="0.25" value="${cur}" placeholder="p" onkeydown="if(event.key==='Enter'){event.preventDefault();saveLiveGrade()}">
+      <button type="button" class="btn btn-ghost btn-sm" onclick="saveLiveGrade()">Salvează</button>
+    </div>
+    <div class="lg-note">${d.status === 'completed' ? 'Nota se adaugă la rezultatul elevului.' : 'Elevul vede doar „corect / parțial / greșit – verificat de profesor”, iar întrebarea i se blochează. Nota rămâne și la predarea testului.'}</div>`;
+}
+async function saveLiveGrade(v) {
+  const g = lgCur;
+  if (!g) return;
+  const pts = v === undefined ? parseFloat(document.getElementById('lg-pts')?.value) : v;
+  if (!Number.isFinite(pts) || pts < 0 || pts > g.max) { alert(`Introdu un punctaj între 0 și ${fmtPts(g.max)}.`); return; }
+  document.querySelectorAll('#lg-body button').forEach(b => { b.disabled = true; });
+  const name = studentsMap[g.sid]?.student_name || '';
+  try {
+    if (g.done) {
+      const r = await api('PUT', `/api/sessions/${g.sess}/students/${g.sid}/grade`, { question_id: g.qid, points: pts });
+      patchStudent(g.sid, { score: r.score, pct: r.pct, pct_exact: r.pct_exact, pending_manual: r.pending_manual, ...(r.progress ? { progress: r.progress } : {}) });
+    } else {
+      const res = await fetch(`/api/sessions/${g.sess}/students/${g.sid}/live-grade`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question_id: g.qid, points: pts, answer: g.answer }) });
+      const r = await res.json().catch(() => ({}));
+      if (res.status === 409 && 'answer' in r) { // elevul a schimbat răspunsul: arătăm varianta nouă
+        g.answer = r.answer;
+        const d = await api('GET', `/api/sessions/${g.sess}/students/${g.sid}/answer/${g.qid}`);
+        if (lgCur === g) lgRender(d, r.error);
+        return;
+      }
+      if (res.status === 409 && r.completed) { g.done = true; return saveLiveGrade(pts); } // a predat între timp
+      if (!res.ok) throw new Error(r.error || 'Eroare server');
+      if (r.progress) patchStudent(g.sid, { progress: r.progress });
+    }
+    closeLiveGrade();
+    showToast(`Notat: ${name} · ${fmtPts(Math.round(pts * 100) / 100)}/${fmtPts(g.max)} p`, 'check-circle');
+  } catch (e) {
+    alert('Eroare: ' + e.message);
+    document.querySelectorAll('#lg-body button').forEach(b => { b.disabled = false; });
+  }
 }
 function toggleLiveDetail(id) { liveOpen.has(id) ? liveOpen.delete(id) : liveOpen.add(id); renderStudentRows(); }
 const fmtExact = v => (typeof v === 'number' ? v.toLocaleString('ro-RO', { minimumFractionDigits: 0, maximumFractionDigits: 4 }) + '%' : '');
