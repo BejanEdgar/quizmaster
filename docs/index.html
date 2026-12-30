@@ -27,7 +27,8 @@ header{display:flex;align-items:center;gap:14px;margin-bottom:6px}
 h1{font-size:28px;margin:0;letter-spacing:-.02em}
 .lead{color:var(--muted);margin:4px 0 28px;font-size:15.5px}
 .ic{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.15em}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+@media (max-width:980px){.grid{grid-template-columns:repeat(2,1fr)}}
 .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px}
 .card .badge{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--primary-light);color:var(--primary);font-size:20px}
 .card h2{font-size:17px;margin:2px 0 0}
@@ -101,10 +102,17 @@ footer{margin-top:30px;color:var(--muted);font-size:12.5px}
       <div class="who">Elevii de <b>oriunde</b> · <code>start-online.bat</code></div>
       <a class="go" href="quizmaster:online" data-mode="online" data-name="Online"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg> Pornește</a>
     </div>
+    <div class="card">
+      <div class="badge"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></div>
+      <h2>Online zrok</h2>
+      <p>Tot de oriunde, dar prin zrok: linkul pentru elevi rămâne același la fiecare pornire și se reface singur dacă internetul cade.</p>
+      <div class="who">Elevii de <b>oriunde</b> · <code>start-online-zrok.bat</code></div>
+      <a class="go" href="quizmaster:zrok" data-mode="zrok" data-name="Online zrok"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg> Pornește</a>
+    </div>
   </div>
 
   <div id="status" role="status" aria-live="polite"></div>
-  <p class="note" id="platform">Butoanele pornesc aplicația doar pe <b>Windows</b>. Pe Mac sau Linux folosește <code>./start.sh</code>, <code>./start-clasa.sh</code> sau <code>./start-online.sh</code> din folderul aplicației.</p>
+  <p class="note" id="platform">Butoanele pornesc aplicația doar pe <b>Windows</b>. Pe Mac sau Linux folosește <code>./start.sh</code>, <code>./start-clasa.sh</code>, <code>./start-online.sh</code> sau <code>./start-online-zrok.sh</code> din folderul aplicației.</p>
   <p class="note">Aplicația rulează deja? <a href="http://localhost:3000/teacher.html" target="_blank" rel="noopener">Deschide pagina profesorului</a> (dacă portul 3000 era ocupat, adresa exactă apare în fereastra serverului).</p>
 
   <section>
@@ -117,7 +125,7 @@ footer{margin-top:30px;color:var(--muted);font-size:12.5px}
         <li>La primul clic pe <b>Pornește</b>, browserul întreabă dacă deschide QuizMaster: bifează <b>Permite întotdeauna</b> și alege <b>Deschide</b>.</li>
         <li>Ca să ai aceleași teste pe toate calculatoarele, apasă <kbd>6</kbd> în <code>QuizMaster.cmd</code>, câte o dată pe fiecare calculator. Datele se sincronizează printr-un depozit GitHub <b>privat</b>: se aduc la pornire și se trimit după ce oprești serverul cu ⏻.</li>
       </ol>
-      <p class="note" style="margin-bottom:0">Fără pagina web: <code>QuizMaster.cmd</code> are același meniu (1, 2, 3). Dacă muți folderul aplicației, apasă din nou <kbd>4</kbd> în <code>QuizMaster.cmd</code>.</p>
+      <p class="note" style="margin-bottom:0">Fără pagina web: <code>QuizMaster.cmd</code> are același meniu (1, 2, 3, 7). Dacă muți folderul aplicației, apasă din nou <kbd>4</kbd> în <code>QuizMaster.cmd</code>.</p>
     </div>
   </section>
 
@@ -125,8 +133,8 @@ footer{margin-top:30px;color:var(--muted);font-size:12.5px}
     <h3><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg> Siguranță</h3>
     <div class="panel">
       <ol class="steps">
-        <li>Pagina nu poate rula nimic pe calculatorul tău. Ea cere doar Windows-ului să pornească unul din cele trei moduri, prin lansatorul activat de tine cu <kbd>4</kbd>. Îl poți opri oricând cu <kbd>5</kbd>.</li>
-        <li>Lansatorul acceptă doar aceste trei comenzi. Modul <b>Online</b> cere confirmare de fiecare dată când e pornit din browser.</li>
+        <li>Pagina nu poate rula nimic pe calculatorul tău. Ea cere doar Windows-ului să pornească unul din cele patru moduri, prin lansatorul activat de tine cu <kbd>4</kbd>. Îl poți opri oricând cu <kbd>5</kbd>.</li>
+        <li>Lansatorul acceptă doar aceste patru comenzi. Modurile <b>Online</b> și <b>Online zrok</b> cer confirmare de fiecare dată când sunt pornite din browser.</li>
         <li>Testele, rezultatele elevilor și parola profesorului nu ajung niciodată în depozitul public. Cu sincronizarea activă (<kbd>6</kbd>), ele merg doar într-un depozit separat, privat. Lansatorul refuză să trimită date într-un depozit care se poate citi fără cont.</li>
       </ol>
     </div>
@@ -172,7 +180,7 @@ footer{margin-top:30px;color:var(--muted);font-size:12.5px}
       blurred = false;
       status.dataset.pending = '1';
       status.dataset.ok = 'Comanda <b>' + name + '</b> a fost trimisă. Fereastra serverului se deschide pe calculator' +
-        (btn.dataset.mode === 'online' ? ', după confirmare. Linkul pentru elevi și parola apar acolo.' : ', apoi pagina profesorului.');
+        (btn.dataset.mode === 'online' || btn.dataset.mode === 'zrok' ? ', după confirmare. Linkul pentru elevi și parola apar acolo.' : ', apoi pagina profesorului.');
       show('info', 'Se pornește <b>' + name + '</b>… Dacă browserul întreabă, alege <b>Deschide</b>.');
       if (timer) clearTimeout(timer);
       timer = setTimeout(function () {

@@ -2,21 +2,22 @@
 #   local  → start.bat         (doar pe acest calculator)
 #   clasa  → start-clasa.bat   (rețeaua școlii / Wi-Fi)
 #   online → start-online.bat  (de oriunde, prin Cloudflare)
+#   zrok   → start-online-zrok.bat (de oriunde, prin zrok: același link la fiecare pornire)
 #
 # Îl folosesc:
-#   • QuizMaster.cmd (meniul cu 1 / 2 / 3)                 →  -Mode local|clasa|online -NoConfirm
+#   • QuizMaster.cmd (meniul cu 1 / 2 / 3 / 7)             →  -Mode local|clasa|online|zrok -NoConfirm
 #   • butoanele din pagina web (GitHub Pages), prin adresa  →  -Uri quizmaster:clasa  (după -Install)
 #
 # Sincronizare date (opțional, -SetupSync din QuizMaster.cmd → 6): folderul data\ este un depozit Git PRIVAT separat.
 # Înainte de pornire se aduc datele de pe GitHub, după oprirea serverului se trimit înapoi (cu parola profesorului).
 # Depozitul public cu codul nu conține niciodată data\ (este în quizmaster\.gitignore).
 #
-# Siguranță: adresa venită din browser este acceptată doar dacă este exact unul dintre cele 3 moduri
-# și nu ajunge niciodată într-o linie de comandă. Modul Online cere mereu confirmare când vine din browser.
+# Siguranță: adresa venită din browser este acceptată doar dacă este exact unul dintre cele 4 moduri
+# și nu ajunge niciodată într-o linie de comandă. Modurile Online cer mereu confirmare când vin din browser.
 # Compatibil cu Windows PowerShell 5.1 (inclus în Windows 10/11).
 param(
   [string]$Uri = '',
-  [ValidateSet('', 'local', 'clasa', 'online')][string]$Mode = '',
+  [ValidateSet('', 'local', 'clasa', 'online', 'zrok')][string]$Mode = '',
   [switch]$NoConfirm,
   [switch]$Install,
   [switch]$Uninstall,
@@ -36,11 +37,12 @@ $Modes = @{
   local  = @{ Bat = 'start.bat';        Name = 'Doar pe acest calculator'; OpensBrowser = $false }
   clasa  = @{ Bat = 'start-clasa.bat';  Name = 'Clasă (rețea locală)';     OpensBrowser = $true }
   online = @{ Bat = 'start-online.bat'; Name = 'Online (internet)';        OpensBrowser = $true }
+  zrok   = @{ Bat = 'start-online-zrok.bat'; Name = 'Online zrok (internet)'; OpensBrowser = $true }
 }
 
-# „quizmaster:clasa”, „quizmaster://clasa/”, „QuizMaster:Online” → modul; orice altceva → $null
+# „quizmaster:clasa”, „quizmaster://clasa/”, „QuizMaster:Online”, „quizmaster:zrok” → modul; orice altceva → $null
 function ConvertFrom-QmUri([string]$Text) {
-  if ($Text -match '^\s*quizmaster:(?://)?(local|clasa|online)/?\s*$') { return $Matches[1].ToLowerInvariant() }
+  if ($Text -match '^\s*quizmaster:(?://)?(local|clasa|online|zrok)/?\s*$') { return $Matches[1].ToLowerInvariant() }
   return $null
 }
 
@@ -303,6 +305,9 @@ function Start-QmMode([string]$Name, [bool]$FromBrowser) {
   if ($Name -eq 'online' -and $FromBrowser) {
     if (-not (Show-QmMessage "Pornești QuizMaster în modul ONLINE?`n`nElevii vor putea intra de oriunde, printr-un link Cloudflare. Pagina profesorului cere parolă." 'Question' -YesNo)) { return }
   }
+  if ($Name -eq 'zrok' -and $FromBrowser) {
+    if (-not (Show-QmMessage "Pornești QuizMaster în modul ONLINE zrok?`n`nElevii vor putea intra de oriunde, prin linkul tău zrok (același la fiecare pornire). Pagina profesorului cere parolă." 'Question' -YesNo)) { return }
+  }
   $sync = Test-QmSync
   if ($sync -and -not (Sync-QmBefore)) { return } # „Anulează” la conflict: nu pornim
   # .bat-ul pornește în fereastra lui, din folderul aplicației (exact ca la dublu-click)
@@ -332,7 +337,7 @@ try {
     exit 0
   }
   if ($Mode) { Start-QmMode $Mode (-not $NoConfirm); exit 0 }
-  Write-Output 'Folosire: qm-launch.ps1 -Mode local|clasa|online  sau  -Uri quizmaster:clasa  sau  -Install / -Uninstall / -Status / -SetupSync'
+  Write-Output 'Folosire: qm-launch.ps1 -Mode local|clasa|online|zrok  sau  -Uri quizmaster:clasa  sau  -Install / -Uninstall / -Status / -SetupSync'
 } catch {
   Show-QmMessage ("QuizMaster nu a putut porni:`n`n" + $_.Exception.Message) 'Error' | Out-Null
   exit 1

@@ -1,6 +1,6 @@
 @echo off
-:: QuizMaster - un singur lansator pentru cele 3 moduri (start / clasa / online)
-:: Dublu-click: alegi modul cu 1, 2 sau 3. Optiunea 4 activeaza butoanele din pagina web (GitHub Pages).
+:: QuizMaster - un singur lansator pentru modurile start / clasa / online / online zrok
+:: Dublu-click: alegi modul cu 1, 2, 3 sau 7. Optiunea 4 activeaza butoanele din pagina web (GitHub Pages).
 setlocal
 cd /d "%~dp0"
 title QuizMaster
@@ -25,6 +25,7 @@ echo.
 echo    1   Doar pe acest calculator     - pregatesti teste
 echo    2   Clasa - retea locala / Wi-Fi - elevii din aceeasi retea
 echo    3   Online - de oriunde          - link Cloudflare pentru elevi
+echo    7   Online zrok - de oriunde     - link zrok, acelasi la fiecare pornire
 echo.
 echo    4   Activeaza butoanele din pagina web pe acest calculator
 echo    5   Dezactiveaza butoanele din pagina web
@@ -37,7 +38,7 @@ if /i "%ST%"=="other" echo    Pagina web: butoanele pornesc ALT folder QuizMaste
 if /i "%SY%"=="on" echo    Datele: se sincronizeaza cu GitHub la fiecare pornire si oprire.
 if /i "%SY%"=="off" echo    Datele: doar pe acest calculator - alege 6 ca sa le ai pe toate calculatoarele.
 echo.
-choice /c 1234560 /n /m "Alege 1, 2 sau 3 pentru pornire (4, 5, 6 sau 0): "
+choice /c 12345607 /n /m "Alege 1, 2, 3 sau 7 pentru pornire (4, 5, 6 sau 0): "
 set "K=%errorlevel%"
 if "%K%"=="1" set "MODE=local"& goto run
 if "%K%"=="2" set "MODE=clasa"& goto run
@@ -45,6 +46,7 @@ if "%K%"=="3" set "MODE=online"& goto run
 if "%K%"=="4" goto install
 if "%K%"=="5" goto uninstall
 if "%K%"=="6" goto sync
+if "%K%"=="8" set "MODE=zrok"& goto run
 exit /b 0
 
 :run

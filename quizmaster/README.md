@@ -176,11 +176,11 @@ npm start        # sau start.bat (Windows) / ./start.sh (Linux/Mac)
 
 ---
 
-## 🚦 Lansator: un singur loc pentru cele 3 moduri
+## 🚦 Lansator: un singur loc pentru toate modurile
 
-- **`QuizMaster.cmd`** (dublu-click, Windows): un meniu în care apeși **1** pentru doar acest calculator (`start.bat`), **2** pentru clasă (`start-clasa.bat`) sau **3** pentru online (`start-online.bat`). Serverul pornește în fereastra lui, iar pagina profesorului se deschide singură. Dacă QuizMaster rulează deja, lansatorul nu pornește a doua copie și îți oferă să deschidă pagina profesorului.
-- **Pagina web `docs/index.html`** din rădăcina depozitului, lângă folderul `quizmaster/` (pentru GitHub Pages), are aceleași trei butoane **Pornește**. O pagină web nu poate rula programe pe calculator, așa că butoanele folosesc adresele `quizmaster:local`, `quizmaster:clasa` și `quizmaster:online`. Pe fiecare calculator le activezi o singură dată, din `QuizMaster.cmd` → **4** (doar pentru utilizatorul tău, fără drepturi de administrator). Le dezactivezi cu **5**.
-- **Siguranță:** lansatorul (`launcher/qm-launch.ps1`) acceptă doar cele trei comenzi exacte și nu trimite nimic din adresă într-o linie de comandă. Modul **Online** pornit din browser cere confirmare de fiecare dată. La primul clic browserul întreabă și el dacă deschide QuizMaster.
+- **`QuizMaster.cmd`** (dublu-click, Windows): un meniu în care apeși **1** pentru doar acest calculator (`start.bat`), **2** pentru clasă (`start-clasa.bat`) **3** pentru online prin Cloudflare (`start-online.bat`) sau **7** pentru online prin zrok (`start-online-zrok.bat`). Serverul pornește în fereastra lui, iar pagina profesorului se deschide singură. Dacă QuizMaster rulează deja, lansatorul nu pornește a doua copie și îți oferă să deschidă pagina profesorului.
+- **Pagina web `docs/index.html`** din rădăcina depozitului, lângă folderul `quizmaster/` (pentru GitHub Pages), are aceleași patru butoane **Pornește**. O pagină web nu poate rula programe pe calculator, așa că butoanele folosesc adresele `quizmaster:local`, `quizmaster:clasa`, `quizmaster:online` și `quizmaster:zrok`. Pe fiecare calculator le activezi o singură dată, din `QuizMaster.cmd` → **4** (doar pentru utilizatorul tău, fără drepturi de administrator). Le dezactivezi cu **5**.
+- **Siguranță:** lansatorul (`launcher/qm-launch.ps1`) acceptă doar cele patru comenzi exacte și nu trimite nimic din adresă într-o linie de comandă. Modurile **Online** și **Online zrok** pornite din browser cer confirmare de fiecare dată. La primul clic browserul întreabă și el dacă deschide QuizMaster.
 - **Dacă muți folderul aplicației**, apasă din nou **4** în `QuizMaster.cmd` din noul loc.
 - **Calculatoare de la școală:** dacă administratorul a blocat scripturile PowerShell, butoanele și meniul nu pot porni lansatorul. Fișierele `start*.bat` merg în continuare cu dublu-click. Dacă Windows afișează „Windows a protejat computerul” pentru un fișier descărcat, alege **Mai multe informații → Rulează oricum** sau deblochează-l din Proprietăți.
 
@@ -226,6 +226,19 @@ Pagina profesorului se deschide singură prin linkul public. Creează sesiunea �
 - Linkul se schimbă la fiecare pornire; ține fereastra deschisă cât ține testul.
 - Prima dată se descarcă automat `cloudflared` (~30 MB) în folderul `tools/`.
 - MS SQL și Ollama continuă să funcționeze, fiindcă serverul rulează pe calculatorul tău.
+
+### 🔗 Online zrok: același link la fiecare pornire
+
+Dublu-click pe **`start-online-zrok.bat`** (sau `QuizMaster.cmd` → **7**, sau butonul **Online zrok** din pagina web; pe Linux/Mac `./start-online-zrok.sh`). Funcționează ca modul Online, dar prin [zrok](https://zrok.io) (gratuit):
+
+- Linkul pentru elevi este **fix**, de forma `https://NUME.shares.zrok.io/student.html`, și rămâne același la fiecare pornire.
+- Dacă internetul cade sau zrok.io repornește, legătura se **reface singură**, cu același link; elevii se reconectează automat.
+- **O singură dată pe fiecare calculator:** îți faci un cont gratuit pe [myzrok.io](https://myzrok.io) (se deschide singur), copiezi „account token” (iconița zrok din stânga → butonul verde „CLICK HERE TO GET STARTED!”) și îl lipești în fereastra serverului. Tokenul e secret, ca o parolă; zrok îl păstrează în profilul tău de Windows (`.zrok2`), nu în folderul aplicației.
+- **Numele linkului** îl alegi la prima pornire (sau apeși Enter pentru unul propus). Se salvează în `data/zrok-name.txt`, deci cu sincronizarea activă (**6**) ai același link pe toate calculatoarele. Ca să alegi alt nume, șterge fișierul.
+- Prima dată se descarcă automat `zrok` (~35 MB, versiune fixă, verificată prin amprentă SHA-256) în `tools/`.
+- Planul gratuit permite 10 GB de trafic pe zi. La prima intrare (o dată pe săptămână) zrok le arată elevilor o pagină de avertizare cu un buton de continuare; dispare dacă adaugi un card în contul myzrok.io (planul rămâne gratuit).
+- La oprire (⏻, CTRL+C sau închiderea ferestrei) linkul se eliberează. Dacă a rămas ținut de o pornire închisă brusc, următoarea pornire îl eliberează singură.
+- Modul **Online** (Cloudflare) rămâne neschimbat; alegi oricând pe care îl folosești.
 
 ---
 
